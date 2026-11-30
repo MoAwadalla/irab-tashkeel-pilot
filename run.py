@@ -1,7 +1,13 @@
 """Harness: three prompt conditions against any OpenAI-compatible chat endpoint
 (llama.cpp server, LM Studio on :1234, or a hosted API). Stdlib only. Every raw output is logged.
 
-  python3 run.py --base-url http://localhost:1234/v1 --model qwen3.5-4b --data pilot.jsonl --out runs/qwen.jsonl
+  python3 run.py --model google/gemma-4-31b --quant 8bit --data quran.jsonl --out runs/gemma-4-31b/quran.off.r1.jsonl
+
+Thinking: --thinking off (default) sends reasoning_effort "none", which LM Studio honours; the
+chat_template_kwargs/enable_thinking switch is ignored by LM Studio. If a model still produces reasoning tokens
+with thinking off, the run stops after the first call instead of quietly burning a day. --thinking on sends
+--reasoning-effort (default "high") and multiplies the token limits by --max-tokens-mult.
+Use one --out file per (model, split, thinking, run): score.py keys rows by (id, condition).
 
 Conditions
   tashkeel  fresh conversation: diacritize the sentence
@@ -9,10 +15,14 @@ Conditions
   explain   one conversation: i'rab first, then tashkeel (RQ5); logged as explain_tashkeel
 """
 import argparse
+import hashlib
 import json
 import os
+import sys
+import threading
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 SYSTEM = "أنت خبير في النحو والصرف العربي. أجب دائمًا بصيغة JSON فقط دون أي شرح."
 
@@ -27,7 +37,7 @@ SIGNS = {"الضمة": "damma", "الفتحة": "fatha", "الكسرة": "kasra"
 TASHKEEL_PROMPT = (
     "شكِّل الجملة التالية تشكيلًا كاملًا (جميع الحروف)، واضبط أواخر الكلمات بعلامات الإعراب كما تُنطق في الوصل، "
     "ولا تسكِّن آخر الجملة للوقف. لا تغيِّر أي كلمة، ولا تُضِف ولا تحذف شيئًا.\n"
-    'أجب بهذه الصيغة فقط: {"tashkeel": "الجملة مشكولة"}\n\n'
+    'أجب بهذه الصيغة فقط: {"tashkeel": "..."}\n\n'
     "الجملة: %s"
 )
 IRAB_PROMPT = (
@@ -42,8 +52,11 @@ IRAB_PROMPT = (
 FOLLOWUP_TASHKEEL = (
     "الآن، بناءً على إعرابك، شكِّل الجملة نفسها تشكيلًا كاملًا (جميع الحروف)، واضبط أواخر الكلمات بعلامات الإعراب "
     "كما تُنطق في الوصل، ولا تسكِّن آخر الجملة للوقف. لا تغيِّر أي كلمة.\n"
-    'أجب بهذه الصيغة فقط: {"tashkeel": "الجملة مشكولة"}'
+    'أجب بهذه الصيغة فقط: {"tashkeel": "..."}'
 )
+
+PROMPT_VERSION = "v1"  # v1 = pilot prompts, with the tashkeel format placeholder changed to "..." (ALLaM copied it)
+PROMPT_HASH = hashlib.sha256((SYSTEM + TASHKEEL_PROMPT + IRAB_PROMPT + FOLLOWUP_TASHKEEL).encode()).hexdigest()[:8]
 
 TASHKEEL_SCHEMA = {"type": "object", "properties": {"tashkeel": {"type": "string", "maxLength": 400}},
                    "required": ["tashkeel"], "additionalProperties": False}
@@ -70,7 +83,9 @@ def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, st
     with urllib.request.urlopen(req, timeout=900) as r:
         resp = json.loads(r.read())
     msg = resp["choices"][0]["message"]
+    details = (resp.get("usage") or {}).get("completion_tokens_details") or {}
     return dict(raw=msg.get("content") or "", reasoning=msg.get("reasoning_content"),
+                reasoning_tokens=details.get("reasoning_tokens"),
                 finish=resp["choices"][0].get("finish_reason"), usage=resp.get("usage"),
                 seconds=round(time.time() - t0, 2))
 
@@ -97,7 +112,16 @@ def parse(raw):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://localhost:1234/v1")
-    ap.add_argument("--model", required=True, help="label logged with every row (and sent as the model name)")
+    ap.add_argument("--model", required=True, help="model key sent to the server (LM Studio: see /api/v1/models)")
+    ap.add_argument("--label", default="", help="name logged for the model; defaults to --model")
+    ap.add_argument("--quant", default="", help="quantization, logged (e.g. 8bit, Q8_0, 4bit)")
+    ap.add_argument("--thinking", default="off", choices=["off", "on"], help="logged, and sets reasoning_effort")
+    ap.add_argument("--reasoning-effort", default="", help="override the value sent (default: none when off, high when on)")
+    ap.add_argument("--allow-reasoning", action="store_true",
+                    help="with --thinking off, do not stop when reasoning tokens appear (models that cannot switch it off)")
+    ap.add_argument("--max-tokens-mult", type=float, default=0, help="scale token limits (default 1 off, 8 on)")
+    ap.add_argument("--run", type=int, default=1, help="run number, logged (repeat runs go to separate --out files)")
+    ap.add_argument("--workers", type=int, default=1, help="sentences in flight at once (match LM Studio's parallel slots)")
     ap.add_argument("--data", default="pilot.jsonl")
     ap.add_argument("--out", required=True)
     ap.add_argument("--conditions", default="tashkeel,irab,explain")
@@ -115,6 +139,15 @@ def main():
     explain_ids = set(a.explain_ids.split(",")) if a.explain_ids else None
     conds = a.conditions.split(",")
     extra = json.loads(a.extra)
+    effort = a.reasoning_effort or ("none" if a.thinking == "off" else "high")
+    extra.setdefault("reasoning_effort", effort)
+    mult = a.max_tokens_mult or (1 if a.thinking == "off" else 8)
+    split = os.path.splitext(os.path.basename(a.data))[0]
+    meta = dict(model=a.label or a.model, model_key=a.model, quant=a.quant, thinking=a.thinking,
+                reasoning_effort=extra.get("reasoning_effort"), split=split, run=a.run,
+                prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH)
+    lock = threading.Lock()
+    stop = threading.Event()
     done = {}  # (id, cond) -> logged row, so a rerun resumes instead of repeating
     if os.path.exists(a.out):
         for l in open(a.out, encoding="utf-8"):
@@ -125,23 +158,42 @@ def main():
     out = open(a.out, "a", encoding="utf-8")
 
     def log(row):
-        out.write(json.dumps(row, ensure_ascii=False) + "\n")
-        out.flush()
+        with lock:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            out.flush()
 
     def call(it, cond, messages, schema, name, max_tokens):
-        row = dict(id=it["id"], cond=cond, model=a.model)
+        if stop.is_set():
+            return {"error": "stopped"}
+        row = dict(id=it["id"], cond=cond, **meta)
         try:
-            row.update(chat(a.base_url, a.model, messages, schema, name, max_tokens, extra, a.api_key, not a.no_schema))
+            row.update(chat(a.base_url, a.model, messages, schema, name, int(max_tokens * mult), extra, a.api_key,
+                            not a.no_schema))
             row["parsed"] = parse(row["raw"])
+            # Some LM Studio builds (Qwen 3.5/3.6 MLX) open a think block in the template, so the schema-forced
+            # answer is filed under reasoning_content with empty content. That is an answer, not reasoning.
+            rsn = (row.get("reasoning") or "").strip()
+            if not row["raw"].strip() and rsn.startswith("{") and rsn.endswith("}") and parse(rsn) is not None:
+                row["raw"], row["parsed"], row["answer_in_reasoning"] = rsn, parse(rsn), True
         except Exception as e:  # logged, never fatal
             row["error"] = repr(e)
         log(row)
+        real_reasoning = (row.get("reasoning") or "").strip() and not row.get("answer_in_reasoning")
+        if a.thinking == "off" and not a.allow_reasoning and real_reasoning:
+            stop.set()
+            print(f"STOPPED: {a.model} produced reasoning with --thinking off "
+                  f"({row.get('reasoning_tokens')} tokens). Fix the setting or pass --allow-reasoning.", flush=True)
         if not row.get("error"):
-            done[(it["id"], cond)] = row
+            with lock:
+                done[(it["id"], cond)] = row
         return row
 
     t_start = time.time()
-    for k, it in enumerate(items, 1):
+    progress = [0]
+
+    def do_item(it):
+        if stop.is_set():
+            return
         targets = "  ".join(f"{j}) {t['word']}" for j, t in enumerate(it["targets"], 1))
         n = len(it["targets"])
         sys_msg = {"role": "system", "content": SYSTEM}
@@ -160,7 +212,16 @@ def main():
                 call(it, "explain_tashkeel",
                      [sys_msg, irab_user, {"role": "assistant", "content": first["raw"]},
                       {"role": "user", "content": FOLLOWUP_TASHKEEL}], TASHKEEL_SCHEMA, "tashkeel", 400)
-        print(f"[{a.model}] {k}/{len(items)} {it['id']}  elapsed {time.time() - t_start:.0f}s", flush=True)
+        with lock:
+            progress[0] += 1
+            print(f"[{meta['model']} {split} {a.thinking} r{a.run}] {progress[0]}/{len(items)} {it['id']}  "
+                  f"elapsed {time.time() - t_start:.0f}s", flush=True)
+
+    with ThreadPoolExecutor(max_workers=max(1, a.workers)) as ex:
+        list(ex.map(do_item, items))
+    out.close()
+    if stop.is_set():
+        sys.exit(3)
 
 
 if __name__ == "__main__":

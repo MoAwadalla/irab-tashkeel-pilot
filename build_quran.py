@@ -1,8 +1,11 @@
 """Quran contrast split, built from MASAQ (expert traditional i'rab for every word, CC BY).
 
-  python3 -I build_quran.py /path/to/MASAQ.csv quran.jsonl [n_verses] [seed]
+  python3 build_quran.py data/MASAQ.csv quran.jsonl [n_verses] [seed] [max_per_sura]
 
-Selection is random (seeded), not hand-picked: verses of 7-14 words, at most one per sura, with at least
+  pilot (round 2):  python3 build_quran.py data/MASAQ.csv quran.jsonl 15 0 1
+  v1:               python3 build_quran.py data/MASAQ.csv quran_v1.jsonl 200 2026 3
+
+Selection is random (seeded), not hand-picked: verses of 7-14 words, at most max_per_sura per sura, with at least
 three eligible targets. A target is eligible when it is declinable, its case shows as a short vowel or
 sukun, it carries no attached pronoun, it is not the verse-final word, and MASAQ's stated marker agrees
 with the mark actually printed on the word (a built-in check on our reading of the data).
@@ -26,9 +29,15 @@ ROLE = {
     "SUBJ_COP_PART": ["اسم إن وأخواتها"], "PART_COP_PRED": ["خبر إن وأخواتها"],
     "SUBJ_COP_V": ["اسم كان وأخواتها"], "V_COP_PRED": ["خبر كان وأخواتها"],
     "ADV_TIME": ["ظرف"], "ADV_PLCE": ["ظرف"], "PASS_SUBJ": ["نائب فاعل"], "CIRCUM": ["حال"],
-    "APPOS": ["بدل"], "VOC": ["منادى"], "COGN": ["مفعول مطلق"], "ACC_SPECIF": ["تمييز"],
+    # APPOS: a published i'rab gives نعت where MASAQ has بدل (20:88 جسدا); both are standard analyses
+    "APPOS": ["بدل", "نعت"], "VOC": ["منادى"], "COGN": ["مفعول مطلق"], "ACC_SPECIF": ["تمييز"],
     "PURP": ["مفعول لأجله"], "EXCP": ["مستثنى"], "INTENCIF": ["توكيد"],
 }
+# MASAQ role labels checked against a published i'rab (Nov 27, 2026) and corrected: (verse, bare word) -> roles
+ROLE_OVERRIDES = {
+    ("64:15", "أجر"): ["مبتدأ"],  # وَاللَّهُ عِنْدَهُ أَجْرٌ: مبتدأ مؤخر, عنده متعلق بالخبر المقدم; MASAQ says PRED
+}
+
 EXPECT = {  # mark each case shows on each inflection class
     "regular": {"marfu": "damma", "mansub": "fatha", "majrur": "kasra"},
     "diptote": {"marfu": "damma", "mansub": "fatha", "majrur": "fatha"},
@@ -109,19 +118,22 @@ def main():
     path, out = sys.argv[1], sys.argv[2]
     n = int(sys.argv[3]) if len(sys.argv) > 3 else 15
     rng = random.Random(int(sys.argv[4]) if len(sys.argv) > 4 else 0)
+    per_sura = int(sys.argv[5]) if len(sys.argv) > 5 else 1
     cands, stats = candidates(load(path))
     keys = sorted(cands)
     rng.shuffle(keys)
-    picked, suras = [], set()
+    picked, suras = [], defaultdict(int)
     for k in keys:
-        if k[0] not in suras:
+        if suras[k[0]] < per_sura:
             picked.append(k)
-            suras.add(k[0])
+            suras[k[0]] += 1
         if len(picked) == n:
             break
     with open(out, "w", encoding="utf-8") as f:
         for s, v in sorted(picked):
             c = cands[(s, v)]
+            for t in c["targets"]:
+                t["roles"] = ROLE_OVERRIDES.get((f"{s}:{v}", t["word"]), t["roles"])
             item = dict(id=f"q{s}:{v}", text=" ".join(c["bare"]), gold=" ".join(c["gold"]),
                         targets=pick_targets(c["targets"], rng), source="MASAQ v5")
             f.write(json.dumps(item, ensure_ascii=False) + "\n")

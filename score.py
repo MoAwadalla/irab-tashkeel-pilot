@@ -40,11 +40,19 @@ def load_runs(path):
     return rows
 
 
+_ALIFS = str.maketrans("", "", "اأإآٱ")
+
+
+def match_key(w):
+    """Spelling-insensitive key for alignment only: drops alif and hamza seats, so dagger-alif spellings
+    (عَٰلِيَة vs عالية, الرحمن vs الرحمان) and dropped hamzas are not counted as changed words."""
+    return strip(w).translate(_ALIFS) or strip(w)
+
+
 def align(words, out_text):
     """Map input word index -> the model's diacritized token for it. Unmatched = changed/dropped."""
     toks = tokenize(out_text or "")
-    bare = [strip(t) for t in toks]
-    sm = SequenceMatcher(a=words, b=bare, autojunk=False)
+    sm = SequenceMatcher(a=[match_key(w) for w in words], b=[match_key(t) for t in toks], autojunk=False)
     mapping = {}
     for a, b, n in sm.get_matching_blocks():
         for k in range(n):

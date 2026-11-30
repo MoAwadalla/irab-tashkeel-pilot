@@ -1,0 +1,56 @@
+# Run queue spec (step 8)
+
+You write `queue.py` by hand. It works through `models.json` with no one watching, for about a day, and is
+safe to kill and restart at any point.
+
+## What one queue run does
+
+For each model in `models.json` whose `"status"` is `"ok"`, in file order:
+
+1. **Load it** through LM Studio's REST API:
+   `POST http://localhost:1234/api/v1/models/load` with
+   `{"model": <key>, "context_length": 8192, "parallel": 4}`. The response has `instance_id`.
+   (`lms load <key> --context-length 8192 --parallel 4` does the same from the shell.)
+2. **Run each split** in `"splits"`, one `run.py` process at a time:
+   ```
+   python3 run.py --model <key> --label <label> --quant <quant> --thinking off \
+     [--reasoning-effort <reasoning_effort>] [--allow-reasoning] \
+     --data <split>.jsonl --out runs/<label>/<split>.off.r1.jsonl \
+     --conditions tashkeel,irab,explain --workers 4
+   ```
+   Pass `--reasoning-effort` only when the model's entry sets one, and `--allow-reasoning` only when
+   `"allow_reasoning": true`.
+3. **Unload it**: `POST /api/v1/models/unload` with `{"instance_id": <instance_id>}`, even if step 2 failed.
+
+## Rules
+
+- **Resume, don't redo.** `run.py` already skips rows that are logged without an error, so rerunning the same
+  command is safe. A split is done when its out file has one error-free row per condition per sentence
+  (`tashkeel`, `irab`, `explain_tashkeel` = 3 × sentences). Skip done splits without loading the model.
+- **Keep going after a failure.** A load error, a crash or a non-zero exit from `run.py` is logged and the
+  queue moves to the next model. Never stop the whole queue for one model.
+- **Exit code 3 = thinking guard.** The model produced reasoning with thinking off. Log it, skip that model,
+  and don't retry it; it needs a settings fix.
+- **Retry errors once.** After a split finishes, if its file still has error rows, run the same command once
+  more (it retries only the missing rows).
+- **Log** one line per event to `runs/queue.log`: time, model, split, event (`load`, `start`, `done`,
+  `error`, `guard`, `unload`), seconds, rows written, error rows.
+- **Only touch the models you load.** Don't unload everything at start.
+- **Test it on the fastest model first**: run it with only Gemma 4 E4B (`"status": "ok"`, everything else
+  `"skip"`), check `runs/queue.log` and the out files, kill it mid-split, start it again, and confirm it
+  resumes without duplicating rows.
+
+## Splits for the first queue (Saturday night)
+
+| Split | File | Items | Calls per model |
+| --- | --- | --- | --- |
+| Quran | `quran_v1.jsonl` | 200 verses, 600 targets | 600 |
+| MSA | `pilot.jsonl` | 40 sentences, 121 targets | 120 |
+
+That is 720 calls per model. From the smoke test, Gemma 31B takes about 9 seconds a call, so about
+1.5 hours with 4 workers. Small and mixture-of-experts models take minutes. Expect the 12 models to finish in
+about 10 to 14 hours.
+
+## Checking progress from SF
+
+`tail runs/queue.log`, or ask Claude: through the server it can see which model is loaded.
