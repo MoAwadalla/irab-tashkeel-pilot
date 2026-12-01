@@ -10,7 +10,7 @@
 {%- endif %}{% for message in loop_messages %}{% set content = message['content'] %}{% set is_last = loop.index == loop_messages|length %}{% set next_role = (loop_messages[loop.index]['role'] if not is_last else None) %}{% if message['role'] == 'user' %}{{ '<start_of_turn>user
 ' + content + '<end_of_turn>
 <start_of_turn>model
-' }}{% if is_last and ((no_thinking is defined and no_thinking) or (reasoning_effort is defined and reasoning_effort == 'none')) %}{{ '<think>
+' }}{% if is_last and ((no_thinking is defined and no_thinking) or not (reasoning_effort is defined and reasoning_effort in ['low', 'medium', 'high'])) %}{{ '<think>
 
 </think>
 

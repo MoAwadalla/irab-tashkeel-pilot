@@ -73,16 +73,12 @@ Neither needs gold answers, only the word's inflection class. Gold is needed for
 v1 is the pilot's prompts with one change: the tashkeel format example reads `{"tashkeel": "..."}`
 instead of `{"tashkeel": "الجملة مشكولة"}`, which ALLaM 7B copied as its answer on 3 of 6 sentences.
 
-## Template overrides (LM Studio)
+## Models LM Studio can't run as shipped
 
-Two models need their prompt template replaced in LM Studio's model settings before they can run:
-
-| Model | Problem | Fix file |
+| Model | Problem | Fix |
 | --- | --- | --- |
-| Fanar 2 27B | Its template has a `{% raw %}` block that LM Studio's llama.cpp rejects, so the model won't load | `fixes/fanar-2-template.jinja`: same output; `reasoning_effort: "none"` adds the empty think block |
-| Jais-3 (all four GGUF sizes) | LM Studio passes no reasoning setting to Jais, so the template defaults to high effort and reasons at length | `fixes/jais-3-template.jinja`: default effort `low` (an empty think block, as the model card describes it) |
-
-For a thinking-on run of Jais, paste the original template back (or change `default('low')` to `default('high')`).
+| Jais-3 (0.9B, 3.7B, 7B, 32B, MoVA 36B-A4B), MLX | The model ships its own architecture code (`k2_horizon.py`); mlx-lm has no built-in k2_horizon yet (ml-explore/mlx-lm#1876), so it needs `--trust-remote-code`. LM Studio's MLX engine never enables that | Serve it with mlx-lm directly, as IFM's model card does: `./jais_server.sh 7B` (one-time `./jais_server.sh setup`). `./jais_check.sh` smoke-tests all four. Thinking off = `reasoning_effort` low, set by the script |
+| Fanar 2 27B, GGUF | Its chat template has a `{% raw %}` block that LM Studio's llama.cpp rejects, so the model won't load | Paste `fixes/fanar-2-template.jinja` into its Chat Template (LM Studio: My Models, the gear next to Fanar, Load, Advanced). Same output as the original, but thinking is off unless `reasoning_effort` is low, medium or high |
 
 ## Splits in this kit
 

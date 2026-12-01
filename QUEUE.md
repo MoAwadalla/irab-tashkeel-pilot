@@ -5,7 +5,7 @@ safe to kill and restart at any point.
 
 ## What one queue run does
 
-For each model in `models.json` whose `"status"` is `"ok"`, in file order:
+For each model in `models.json` whose `"status"` is `"ok"`, in file order: (entries with `"server": "mlx_lm"` go through the section below instead)
 
 1. **Load it** through LM Studio's REST API:
    `POST http://localhost:1234/api/v1/models/load` with
@@ -21,6 +21,20 @@ For each model in `models.json` whose `"status"` is `"ok"`, in file order:
    Pass `--reasoning-effort` only when the model's entry sets one, and `--allow-reasoning` only when
    `"allow_reasoning": true`.
 3. **Unload it**: `POST /api/v1/models/unload` with `{"instance_id": <instance_id>}`, even if step 2 failed.
+
+## Entries with `"server": "mlx_lm"` (Jais-3)
+
+LM Studio can't load the Jais-3 MLX builds (they need their own `k2_horizon.py`, and LM Studio never runs a
+model's own code), so these entries skip LM Studio entirely:
+
+1. **Start the server** in the background: `./jais_server.sh <size>`, with `<size>` from the entry (`0.9B`,
+   `3.7B`, `7B`, `32B`, or a model folder). Wait until `http://127.0.0.1:8080/v1/models` answers (first load
+   of the 32B takes about a minute). Make sure no LM Studio model is loaded at the same time.
+2. **Run each split** with the same `run.py` command, plus
+   `--base-url http://127.0.0.1:8080/v1 --model default_model --reasoning-effort low --no-schema`.
+   (mlx_lm.server has no JSON-schema mode, so Jais answers in plain JSON; `run.py` finds it after the
+   `</ifm|think_faster>` tag and moves any text before the tag into `reasoning`, so the guard still works.)
+3. **Stop the server** (kill the process), even if step 2 failed.
 
 ## Rules
 

@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -28,7 +29,7 @@ SYSTEM = "أنت خبير في النحو والصرف العربي. أجب دا
 
 ROLES = ["مبتدأ", "خبر", "فاعل", "نائب فاعل", "مفعول به", "مفعول مطلق", "مفعول لأجله", "ظرف", "حال", "تمييز",
          "مضاف إليه", "اسم مجرور", "اسم كان وأخواتها", "خبر كان وأخواتها", "اسم إن وأخواتها", "خبر إن وأخواتها",
-         "نعت", "معطوف", "بدل", "توكيد", "منادى", "مستثنى", "فعل مضارع", "فعل ماض", "فعل أمر", "غير ذلك"]
+         "نعت", "معطوف", "بدل", "عطف بيان", "توكيد", "منادى", "مستثنى", "فعل مضارع", "فعل ماض", "فعل أمر", "غير ذلك"]
 CASES = {"مرفوع": "marfu", "منصوب": "mansub", "مجرور": "majrur", "مجزوم": "majzum", "مبني": "mabni"}
 SIGNS = {"الضمة": "damma", "الفتحة": "fatha", "الكسرة": "kasra", "السكون": "sukun",
          "الألف": "alif", "الواو": "waw", "الياء": "ya",
@@ -72,6 +73,40 @@ def irab_schema(n):
             "required": ["irab"], "additionalProperties": False}
 
 
+# Closing think tags a server may leave in the answer text (mlx_lm.server does for Jais-3: <ifm|think_faster>)
+THINK_CLOSE = re.compile(r"</(?:ifm\|)?think(?:_fast|_faster)?>")
+THINK_OPEN = re.compile(r"^\s*<(?:ifm\|)?think(?:_fast|_faster)?>")
+
+
+def split_think(raw, reasoning):
+    """Move text before the last closing think tag into the reasoning field, so the thinking guard sees it."""
+    last = None
+    for last in THINK_CLOSE.finditer(raw):
+        pass
+    if last is None:
+        return raw, reasoning, False
+    before = THINK_OPEN.sub("", raw[:last.start()]).strip()
+    if before:
+        reasoning = (reasoning + "\n" + before) if reasoning else before
+    return raw[last.end():], reasoning, True
+
+
+_HARAKAT = re.compile(r"[\u064B-\u0652]")
+_AR_LETTER = re.compile(r"[\u0621-\u064A]")
+TASHKEEL_CONDS = ("tashkeel", "explain_tashkeel")
+
+
+def plain_tashkeel(raw):
+    """A vowelled sentence sent back as bare text instead of {"tashkeel": ...} (servers with no JSON-schema
+    mode, e.g. Jais-3 32B on mlx_lm.server). One line of vowelled Arabic counts as the answer."""
+    t = (raw or "").strip().strip('"\'«»“”').strip()
+    if not t or "{" in t or "\n" in t or re.search(r"[A-Za-z]", t):
+        return None
+    if len(_HARAKAT.findall(t)) < 3 or len(_AR_LETTER.findall(t)) < 3:
+        return None
+    return {"tashkeel": t}
+
+
 def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, structured=True):
     body = {"model": model, "messages": messages, "temperature": 0, "seed": 0, "max_tokens": max_tokens}
     if structured:
@@ -84,7 +119,8 @@ def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, st
         resp = json.loads(r.read())
     msg = resp["choices"][0]["message"]
     details = (resp.get("usage") or {}).get("completion_tokens_details") or {}
-    return dict(raw=msg.get("content") or "", reasoning=msg.get("reasoning_content"),
+    raw, reasoning, tag = split_think(msg.get("content") or "", msg.get("reasoning_content") or msg.get("reasoning"))
+    return dict(raw=raw, reasoning=reasoning, think_tag_in_content=tag or None,
                 reasoning_tokens=details.get("reasoning_tokens"),
                 finish=resp["choices"][0].get("finish_reason"), usage=resp.get("usage"),
                 seconds=round(time.time() - t0, 2))
@@ -175,6 +211,8 @@ def main():
             rsn = (row.get("reasoning") or "").strip()
             if not row["raw"].strip() and rsn.startswith("{") and rsn.endswith("}") and parse(rsn) is not None:
                 row["raw"], row["parsed"], row["answer_in_reasoning"] = rsn, parse(rsn), True
+            if row["parsed"] is None and cond in TASHKEEL_CONDS and plain_tashkeel(row["raw"]) is not None:
+                row["parsed"], row["answer_plain_text"] = plain_tashkeel(row["raw"]), True
         except Exception as e:  # logged, never fatal
             row["error"] = repr(e)
         log(row)

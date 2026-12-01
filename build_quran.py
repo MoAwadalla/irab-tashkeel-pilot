@@ -30,7 +30,7 @@ ROLE = {
     "SUBJ_COP_V": ["اسم كان وأخواتها"], "V_COP_PRED": ["خبر كان وأخواتها"],
     "ADV_TIME": ["ظرف"], "ADV_PLCE": ["ظرف"], "PASS_SUBJ": ["نائب فاعل"], "CIRCUM": ["حال"],
     # APPOS: a published i'rab gives نعت where MASAQ has بدل (20:88 جسدا); both are standard analyses
-    "APPOS": ["بدل", "نعت"], "VOC": ["منادى"], "COGN": ["مفعول مطلق"], "ACC_SPECIF": ["تمييز"],
+    "APPOS": ["بدل", "نعت", "عطف بيان"], "VOC": ["منادى"], "COGN": ["مفعول مطلق"], "ACC_SPECIF": ["تمييز"],
     "PURP": ["مفعول لأجله"], "EXCP": ["مستثنى"], "INTENCIF": ["توكيد"],
 }
 # MASAQ role labels checked against a published i'rab (Nov 27, 2026) and corrected: (verse, bare word) -> roles

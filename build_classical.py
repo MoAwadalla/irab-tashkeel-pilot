@@ -9,8 +9,13 @@ with just its targets vowelled. DER/WER are skipped for these items. NEEDS REVIE
 Sentence rules (batch1 on): 6-22 words of the author's own prose (no verse, Quran, hadith chain, honorific
 ligature or editorial bracket); at least 3 targets covering at least 2 cases; every target's i'rab decidable
 from the sentence alone (the c11 lesson: no target whose case turns on context outside the sentence); no
-target that carries an editor's variant note. Text is the Shamela page minus footnote markers and punctuation;
-the only normalization is hamza spelling where an edition drops it (noted per source).
+target that carries an editor's variant note. Text is the Shamela page minus footnote markers, punctuation
+and honorific ligatures; the edition's spelling slips are normalized and listed per sentence in EDITION_FIXES
+(dropped or misplaced hamza, final ه for ة, words run together), so each item records how it differs from print.
+
+Second pass (Nov 30): all 39 sentences re-verified on their Shamela pages; c11's الحرص and والرغبة dropped
+(out of context they also parse as على ذلك الحرصِ, بدل from ذلك, and both pilot models read it so);
+عطف بيان added to the role list and accepted wherever بدل is; منيعٌ in يقال له منيعٌ also accepts خبر.
 
   python3 -I build_classical.py classical.jsonl
 """
@@ -20,10 +25,14 @@ import sys
 from arabic import strip, tokenize, case_mark
 from build_dataset import R, EXPECTED_MARK, COHERENT, sign_type
 
-R = dict(R, badal=["بدل", "نعت"], tamyiz=["تمييز"], mubtada_or_khabar=["مبتدأ", "خبر"],
-         ism_kana_or_mubtada=["اسم كان وأخواتها", "مبتدأ"], naat_or_badal=["نعت", "بدل"],
+R = dict(R, badal=["بدل", "نعت", "عطف بيان"], tamyiz=["تمييز"], mubtada_or_khabar=["مبتدأ", "خبر"],
+         ism_kana_or_mubtada=["اسم كان وأخواتها", "مبتدأ"], naat_or_badal=["نعت", "بدل", "عطف بيان"],
          khabar_or_mubtada=["خبر", "مبتدأ"], maf_mutlaq=["مفعول مطلق"], maf_liajlih=["مفعول لأجله", "حال"],
-         mafool_or_zarf=["مفعول به", "ظرف"], naib=["نائب فاعل"])
+         mafool_or_zarf=["مفعول به", "ظرف"], naib=["نائب فاعل"],
+         # a laqab or kunya after a name is a proper noun, so بدل or عطف بيان but not نعت
+         badal_name=["بدل", "عطف بيان"],
+         # يقال له منيعٌ: نائب فاعل, or خبر of a dropped مبتدأ (هو منيعٌ), as i'rab books give for يقال له إبراهيم
+         naib_or_khabar=["نائب فاعل", "خبر"])
 
 # Shamela (book_id, page_id) behind each source label, for links and re-verification
 SOURCE_PAGES = {
@@ -37,7 +46,13 @@ SOURCE_PAGES = {
 # verse, lists or indexes yielded nothing and the next draw was used
 PAGE_DRAWS = {10275: [180, 1100, 1267, 2456], 23696: [90, 100, 292, 443], 37031: [21, 23, 24, 31],
               22799: [64, 118, 195, 505], 12716: [35, 98, 119, 314], 12400: [29, 42, 92, 265]}
-# editions that drop hamza: normalized in our text (أحسن التقاسيم: اجل -> أجل)
+# how our text differs from the printed edition (besides footnote markers, punctuation and ligatures)
+EDITION_FIXES = {
+    "c01": "فأجتاز جمعه -> فاجتاز جمعة", "c03": "خرقه -> خرقة", "c07": "للغلامقدم -> للغلام قدم",
+    "c08": "أستوىفي -> استوى في", "c09": "زرديه حصينه -> زردية حصينة", "c10": "اعجب -> أعجب",
+    "c13": "واهلها -> وأهلها", "c14": "الى -> إلى", "c15": "وان -> وإن", "c16": "واقل -> وأقل",
+    "c26": "اجلّ -> أجل",
+}
 
 # (id, source, sentence with ONLY the targets vowelled, [(bare word, roles, case, sign, morph, tag, extra)])
 S = [
@@ -64,9 +79,9 @@ S = [
     ("رمد", R["fail"], "marfu", "damma", "regular", "word_order")]),
  ("c06", "الاعتبار ص59", "فجاءني ابْنُ عمي ذَخِيرَةُ الدَّوْلَةِ أَبُو القنا خطام", [
     ("ابن", R["fail"], "marfu", "damma", "regular", "basic"),
-    ("ذخيرة", R["badal"], "marfu", "damma", "regular", "badal"),
+    ("ذخيرة", R["badal_name"], "marfu", "damma", "regular", "badal"),
     ("الدولة", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
-    ("أبو", R["badal"], "marfu", "waw", "regular", "letter_sign")]),
+    ("أبو", R["badal_name"], "marfu", "waw", "regular", "letter_sign")]),
  ("c07", "الاعتبار ص59", "قلت لِلْغُلَامِ قدم له الْحِصَانَ الْأَحْمَرَ", [
     ("للغلام", R["majrur"], "majrur", "kasra", "regular", "jarr"),
     ("الحصان", R["mafool"], "mansub", "fatha", "regular", "basic"),
@@ -85,11 +100,9 @@ S = [
     ("أمر", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
     ("شرعها", R["ism_inna"], "mansub", "fatha", "regular", "inna", {"suffix_len": 2}),
     ("منسوجة", R["khabar_inna"], "marfu", "damma", "regular", "inna")]),
- ("c11", "رحلة ابن جبير ص43", "يَحْمِلُ أَهْلَهَا على ذلك الْحِرْصُ وَالرَّغْبَةُ في الكراء", [
+ ("c11", "رحلة ابن جبير ص43", "يَحْمِلُ أَهْلَهَا على ذلك الحرص والرغبة في الكراء", [
     ("يحمل", R["mudari"], "marfu", "damma", "verb", "verb_mood"),
-    ("أهلها", R["mafool"], "mansub", "fatha", "regular", "word_order", {"suffix_len": 2}),
-    ("الحرص", R["fail"], "marfu", "damma", "regular", "word_order"),
-    ("والرغبة", R["maatuf"], "marfu", "damma", "regular", "atf")]),
+    ("أهلها", R["mafool"], "mansub", "fatha", "regular", "word_order", {"suffix_len": 2})]),
  ("c12", "رحلة ابن جبير ص43", "فَأَحَقُّ بلاد الله بحسبة يكون السَّيْفُ دِرَّتَهَا هذه الْبَلْدَةُ", [
     ("فأحق", R["mubtada_or_khabar"], "marfu", "damma", "regular", "fronted_khabar"),
     ("السيف", R["ism_kana"], "marfu", "damma", "regular", "kana"),
@@ -184,7 +197,7 @@ S = [
     ("يزل", R["mudari"], "majzum", "sukun", "verb", "verb_mood"),
     ("رجل", R["fail"], "marfu", "damma", "regular", "word_order"),
     ("أصحاب", R["majrur"], "majrur", "kasra", "regular", "jarr"),
-    ("منيع", R["naib"], "marfu", "damma", "regular", "passive")]),
+    ("منيع", R["naib_or_khabar"], "marfu", "damma", "regular", "passive")]),
  ("c31", "تاريخ دمشق لابن القلانسي ج1 ص40", "وخلت الدِّيَارُ لابن جراح وأتت بَنُو طيء على النَّاسِ وشملهم الْبَلَاءُ منهم", [
     ("الديار", R["fail"], "marfu", "damma", "regular", "basic"),
     ("بنو", R["fail"], "marfu", "waw", "regular", "letter_sign"),
@@ -267,6 +280,7 @@ def build():
         book, page = SOURCE_PAGES[src]
         items.append(dict(id=sid, text=" ".join(words), gold=" ".join(gwords), gold_partial=True, source=src,
                           shamela=f"https://shamela.ws/book/{book}/{page}", batch="pilot" if int(sid[1:]) <= 16 else "batch1",
+                          edition_fixes=EDITION_FIXES.get(sid, ""),
                           targets=tl))
     return items, problems
 

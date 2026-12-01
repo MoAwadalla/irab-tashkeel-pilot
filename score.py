@@ -17,7 +17,74 @@ from difflib import SequenceMatcher
 
 from arabic import strip, tokenize, letters, norm_diacs, case_mark
 from build_dataset import EXPECTED_MARK, COHERENT, HARAKA
-from run import CASES, SIGNS
+import re
+
+from run import CASES, SIGNS, ROLES, TASHKEEL_CONDS, plain_tashkeel
+
+# Free-text answers (models run without a JSON schema, e.g. Jais-3 on mlx_lm.server) name roles, cases and signs
+# in their own words: اسم لعل، ظرف زمان، مرفوع بالضمة، الضمة الظاهرة. Map them onto the closed lists before
+# scoring; answers already on the lists pass through unchanged.
+_NOISE = re.compile(r"[\u064B-\u0652\u0670\u0640]")
+_INNA = r"(?:إن|ان|أن|لعل|ليت|لكن|كأن)"
+_KANA = (r"(?:كان|يكون|أصبح|اصبح|أمسى|امسى|أضحى|اضحى|ظل|بات|صار|ليس|ما ?زال|لا ?يزال|يزال|ما ?دام|ما ?برح"
+         r"|ما ?فتئ|ما ?انفك|كاد|أوشك|اوشك|عسى)")
+ROLE_PATTERNS = [
+    (rf"^اسم {_INNA}(?:\s|$)", "اسم إن وأخواتها"), (rf"^خبر {_INNA}(?:\s|$)", "خبر إن وأخواتها"),
+    (r"^اسم لا النافية", "اسم إن وأخواتها"), (r"^خبر لا النافية", "خبر إن وأخواتها"),
+    (rf"^اسم {_KANA}(?:\s|$)", "اسم كان وأخواتها"), (rf"^خبر {_KANA}(?:\s|$)", "خبر كان وأخواتها"),
+    (r"^(?:ظرف|مفعول فيه)", "ظرف"), (r"^مبتد[أا]", "مبتدأ"), (r"^خبر", "خبر"), (r"^نائب", "نائب فاعل"),
+    (r"^فاعل", "فاعل"), (r"^مفعول به", "مفعول به"), (r"^مفعول مطلق", "مفعول مطلق"),
+    (r"^مفعول (?:لأجله|لاجله|له|من أجله|من اجله)", "مفعول لأجله"), (r"^حال", "حال"), (r"^تمييز", "تمييز"),
+    (r"^مضاف [إا]ليه", "مضاف إليه"), (r"^(?:اسم )?مجرور", "اسم مجرور"), (r"^(?:نعت|صفة)", "نعت"),
+    (r"^عطف بيان", "عطف بيان"), (r"^(?:اسم )?معطوف", "معطوف"), (r"^بدل", "بدل"), (r"^توكيد", "توكيد"),
+    (r"^مناد[ىي]", "منادى"), (r"^مستثن[ىي]", "مستثنى"), (r"^فعل مضارع", "فعل مضارع"),
+    (r"^فعل ماض", "فعل ماض"), (r"^فعل [أا]مر", "فعل أمر"),
+]
+SIGN_PATTERNS = [
+    (r"مقدر", "مقدرة"), (r"ثبوت النون", "ثبوت النون"), (r"حذف النون", "حذف النون"),
+    (r"حذف (?:حرف العلة|ال?ياء|ال?واو|ال?[أا]لف)", "حذف حرف العلة"),
+    (r"^(?:ال|ب|بال)?ضم", "الضمة"), (r"^(?:ال|ب|بال)?فتح", "الفتحة"), (r"^(?:ال|ب|بال)?كسر", "الكسرة"),
+    (r"^(?:ال|ب|بال)?سكون", "السكون"), (r"^(?:ال|ب|بال)?[أا]لف", "الألف"), (r"^(?:ال|ب|بال)?واو", "الواو"),
+    (r"^(?:ال|ب|بال)?ياء", "الياء"),
+]
+
+
+def _clean(s):
+    return re.sub(r"\s+", " ", _NOISE.sub("", str(s or ""))).strip()
+
+
+def canon_role(r):
+    if r in ROLES:
+        return r
+    c = _clean(r)
+    if c in ROLES:
+        return c
+    for pat, role in ROLE_PATTERNS:
+        if re.search(pat, c):
+            return role
+    return r
+
+
+def canon_case(c):
+    if c in CASES:
+        return c
+    s = _clean(c)
+    for k in CASES:
+        if s.startswith(k):
+            return k
+    return "مبني" if "محل" in s else c
+
+
+def canon_sign(g):
+    if g in SIGNS:
+        return g
+    s = _clean(g)
+    if s in SIGNS:
+        return s
+    for pat, sign in SIGN_PATTERNS:
+        if re.search(pat, s):
+            return sign
+    return g
 
 
 ROLE_CASES = {  # cases a role can take at all; roles that inherit their case (نعت، معطوف، بدل، توكيد) are unconstrained
@@ -36,6 +103,8 @@ def load_runs(path):
     for line in open(path, encoding="utf-8"):
         r = json.loads(line)
         if not r.get("error"):
+            if r.get("parsed") is None and r.get("cond") in TASHKEEL_CONDS and plain_tashkeel(r.get("raw")):
+                r["parsed"], r["answer_plain_text"] = plain_tashkeel(r.get("raw")), True
             rows[r["id"]][r["cond"]] = r
     return rows
 
@@ -135,9 +204,11 @@ def score_pair(items, runs, tash_cond, irab_cond):
             if ilist is not None:
                 x = ilist[j] if isinstance(ilist[j], dict) else {}
                 row["echo_ok"] = strip(str(x.get("word", ""))) == t["word"]
-                row["role"] = x.get("role")
-                row["case"] = CASES.get(x.get("case"))
-                row["sign"] = SIGNS.get(x.get("sign"))
+                row["role"] = canon_role(x.get("role"))
+                row["case"] = CASES.get(canon_case(x.get("case")))
+                row["sign"] = SIGNS.get(canon_sign(x.get("sign")))
+                if row["role"] != x.get("role"):
+                    row["role_raw"] = x.get("role")
                 row["role_ok"] = row["role"] in t["roles"]
                 row["case_ok"] = row["case"] == t["case"]
                 row["sign_ok"] = row["sign"] == t["sign"]
