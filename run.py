@@ -9,6 +9,11 @@ with thinking off, the run stops after the first call instead of quietly burning
 --reasoning-effort (default "high") and multiplies the token limits by --max-tokens-mult.
 Use one --out file per (model, split, thinking, run): score.py keys rows by (id, condition).
 
+Claude API: --provider anthropic talks to the Messages API directly. The key comes from ANTHROPIC_API_KEY or
+the git-ignored .env file, never from the command line. That API accepts no temperature or seed, so Claude
+runs are not deterministic. --thinking off sends the least thinking each model allows (see CLAUDE_OFF: Opus 5.5
+and Fable 5.2 cannot switch it off, so they run at low effort); --thinking on is adaptive thinking at high effort.
+
 Conditions
   tashkeel  fresh conversation: diacritize the sentence
   irab      fresh conversation: i'rab of the target words (never sees the tashkeel answer)
@@ -19,9 +24,11 @@ import hashlib
 import json
 import os
 import re
+import ssl
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -107,6 +114,131 @@ def plain_tashkeel(raw):
     return {"tashkeel": t}
 
 
+# ---- Claude (Anthropic Messages API) --------------------------------------------------------------------
+ANTHROPIC_VERSION = "2026-10-21"
+# What --thinking off can mean for each Claude model (platform.claude.com/docs/en/build-with-claude/thinking,
+# read Dec 13, 2026). Opus 5.5 and Fable 5.2 cannot switch thinking off; Sonnet 5.5 rejects "disabled".
+#   disabled       no thinking at all, at the model's default effort
+#   between_tools  no up-front thinking; we send no tools, so no thinking. Model's default effort
+#   adaptive       thinking stays on: the lowest effort is sent instead, and rows say thinking_mode=adaptive
+CLAUDE_OFF = {"claude-haiku-5-5": "disabled", "claude-sonnet-5-5": "between_tools",
+              "claude-opus-5-5": "adaptive", "claude-fable-5-2": "adaptive"}
+RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
+
+
+class ApiError(Exception):
+    def __init__(self, status, body):
+        super().__init__(f"HTTP {status}: {body[:400]}")
+        self.status, self.body = status, body
+
+
+def read_key(name, key_file):
+    """API key from the environment, else from a NAME=value line in key_file. Never logged or printed."""
+    v = os.environ.get(name, "").strip()
+    if v:
+        return v
+    if key_file and os.path.exists(key_file):
+        for line in open(key_file, encoding="utf-8"):
+            k, _, val = line.strip().partition("=")
+            k = k.strip()
+            if k.startswith("export "):
+                k = k[7:].strip()
+            if k == name and val.strip():
+                return val.strip().strip("\"'")
+    return ""
+
+
+_SSL = []
+
+
+def ssl_context():
+    """Normal certificate checks. python.org builds on macOS start with an empty store until "Install
+    Certificates" is run, so the system bundle is loaded there. Verification is never switched off."""
+    if not _SSL:
+        ctx = ssl.create_default_context()
+        if not ctx.cert_store_stats().get("x509_ca") and os.path.exists("/etc/ssl/cert.pem"):
+            ctx.load_verify_locations("/etc/ssl/cert.pem")
+        _SSL.append(ctx)
+    return _SSL[0]
+
+
+def post_json(url, body, headers, timeout=900, tries=7):
+    """POST JSON. Rate limits, overload and server errors are retried with backoff; other HTTP errors raise."""
+    data = json.dumps(body).encode()
+    for attempt in range(tries):
+        req = urllib.request.Request(url, data=data, headers=headers)
+        try:
+            kw = {"context": ssl_context()} if url.startswith("https") else {}
+            with urllib.request.urlopen(req, timeout=timeout, **kw) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            text = e.read().decode(errors="replace")
+            if e.code not in RETRY_STATUS or attempt == tries - 1:
+                raise ApiError(e.code, text)
+            try:
+                wait = float(e.headers.get("retry-after"))
+            except (TypeError, ValueError):
+                wait = 2 ** attempt * 2
+            time.sleep(min(120, wait) + 0.3 * attempt)
+        except OSError:  # dropped connection or timeout
+            if attempt == tries - 1:
+                raise
+            time.sleep(min(60, 2 ** attempt * 2))
+
+
+def claude_schema(s):
+    """Our schema minus what the API's structured outputs reject: string-length and array-size limits."""
+    if isinstance(s, list):
+        return [claude_schema(x) for x in s]
+    if not isinstance(s, dict):
+        return s
+    out = {k: claude_schema(v) for k, v in s.items() if k not in ("maxLength", "minLength", "maxItems", "minItems")}
+    if "enum" in out and "type" not in out:
+        out["type"] = "string"
+    return out
+
+
+def claude_setup(model, thinking, effort, off_mode=""):
+    """(thinking field, effort or None for the model's default, thinking_mode) for one run."""
+    if thinking == "on":
+        return {"type": "adaptive", "display": "summarized"}, effort or "high", "adaptive"
+    mode = off_mode or CLAUDE_OFF.get(model, "disabled")
+    if mode == "adaptive":
+        return {"type": "adaptive", "display": "summarized"}, effort or "low", "adaptive"
+    return {"type": mode}, effort or None, mode
+
+
+def chat_claude(base_url, model, messages, schema, max_tokens, api_key, structured, thinking, effort, extra):
+    system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+    body = {"model": model, "max_tokens": max_tokens, "thinking": thinking,
+            "messages": [m for m in messages if m["role"] != "system"]}
+    if system:
+        body["system"] = system
+    out_cfg = {}
+    if effort:
+        out_cfg["effort"] = effort
+    if structured:
+        out_cfg["format"] = {"type": "json_schema", "schema": claude_schema(schema)}
+    if out_cfg:
+        body["output_config"] = out_cfg
+    body.update(extra)
+    t0 = time.time()
+    resp = post_json(base_url.rstrip("/") + "/messages", body,
+                     {"content-type": "application/json", "x-api-key": api_key,
+                      "anthropic-version": ANTHROPIC_VERSION})
+    blocks = resp.get("content") or []
+    think = [b for b in blocks if b.get("type") in ("thinking", "redacted_thinking")]
+    row = dict(raw="".join(b.get("text") or "" for b in blocks if b.get("type") == "text"),
+               reasoning="\n".join(b.get("thinking") or "" for b in think).strip() or None,
+               thinking_blocks=len(think), finish=resp.get("stop_reason"), usage=resp.get("usage"),
+               seconds=round(time.time() - t0, 2))
+    if resp.get("stop_details"):
+        row["stop_details"] = resp["stop_details"]
+    if think:
+        row["content"] = blocks  # as received, signatures included: needed to continue the conversation
+    return row
+
+
 def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, structured=True):
     body = {"model": model, "messages": messages, "temperature": 0, "seed": 0, "max_tokens": max_tokens}
     if structured:
@@ -147,7 +279,13 @@ def parse(raw):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base-url", default="http://localhost:1234/v1")
+    ap.add_argument("--provider", default="openai", choices=["openai", "anthropic"],
+                    help="openai = any OpenAI-compatible server (LM Studio, llama.cpp); anthropic = the Claude API")
+    ap.add_argument("--base-url", default="", help="default http://localhost:1234/v1, or the Claude API for anthropic")
+    ap.add_argument("--key-file", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"),
+                    help="file with an ANTHROPIC_API_KEY=... line, read when the variable is not set")
+    ap.add_argument("--claude-off", default="", choices=["", "disabled", "between_tools", "adaptive"],
+                    help="override what --thinking off sends to a Claude model (default: the CLAUDE_OFF table)")
     ap.add_argument("--model", required=True, help="model key sent to the server (LM Studio: see /api/v1/models)")
     ap.add_argument("--label", default="", help="name logged for the model; defaults to --model")
     ap.add_argument("--quant", default="", help="quantization, logged (e.g. 8bit, Q8_0, 4bit)")
@@ -175,13 +313,29 @@ def main():
     explain_ids = set(a.explain_ids.split(",")) if a.explain_ids else None
     conds = a.conditions.split(",")
     extra = json.loads(a.extra)
-    effort = a.reasoning_effort or ("none" if a.thinking == "off" else "high")
-    extra.setdefault("reasoning_effort", effort)
-    mult = a.max_tokens_mult or (1 if a.thinking == "off" else 8)
+    claude = a.provider == "anthropic"
     split = os.path.splitext(os.path.basename(a.data))[0]
-    meta = dict(model=a.label or a.model, model_key=a.model, quant=a.quant, thinking=a.thinking,
-                reasoning_effort=extra.get("reasoning_effort"), split=split, run=a.run,
-                prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH)
+    meta = dict(model=a.label or a.model, model_key=a.model, quant=a.quant, thinking=a.thinking, split=split,
+                run=a.run, prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH)
+    c_think = c_effort = c_mode = None
+    room = 0
+    if claude:
+        a.base_url = a.base_url or "https://api.anthropic.com/v1"
+        a.api_key = read_key("ANTHROPIC_API_KEY", a.key_file)
+        if not a.api_key:
+            sys.exit(f"No Claude API key: set ANTHROPIC_API_KEY, or put ANTHROPIC_API_KEY=... in {a.key_file}")
+        c_think, c_effort, c_mode = claude_setup(a.model, a.thinking, a.reasoning_effort, a.claude_off)
+        room = 16000 if a.thinking == "on" else 6000 if c_mode == "adaptive" else 0  # thinking counts toward max_tokens
+        meta.update(provider="anthropic", thinking_mode=c_mode, reasoning_effort=c_effort or "model default")
+        print(f"[{meta['model']}] --thinking {a.thinking}: thinking {c_think['type']}, "
+              f"effort {c_effort or 'model default'}", flush=True)
+    else:
+        a.base_url = a.base_url or "http://localhost:1234/v1"
+        effort = a.reasoning_effort or ("none" if a.thinking == "off" else "high")
+        extra.setdefault("reasoning_effort", effort)
+        meta["reasoning_effort"] = extra.get("reasoning_effort")
+    mult = a.max_tokens_mult or (1 if a.thinking == "off" else 8)
+    allow_reasoning = a.allow_reasoning or (claude and c_mode == "adaptive")  # a model that cannot switch it off
     lock = threading.Lock()
     stop = threading.Event()
     done = {}  # (id, cond) -> logged row, so a rerun resumes instead of repeating
@@ -198,13 +352,36 @@ def main():
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             out.flush()
 
-    def call(it, cond, messages, schema, name, max_tokens):
+    def ask(messages, schema, name, max_tokens):
+        if not claude:
+            return chat(a.base_url, a.model, messages, schema, name, int(max_tokens * mult), extra, a.api_key,
+                        not a.no_schema)
+        cap = max(4000, max_tokens * 10) + room
+        r = chat_claude(a.base_url, a.model, messages, schema, cap, a.api_key, not a.no_schema, c_think, c_effort,
+                        extra)
+        if r["finish"] == "max_tokens":  # cut off: one more try with twice the room (the first try is billed too)
+            first_usage = r["usage"]
+            r = chat_claude(a.base_url, a.model, messages, schema, cap * 2, a.api_key, not a.no_schema, c_think,
+                            c_effort, extra)
+            r["usage_retries"] = [first_usage]
+        return r
+
+    def call(it, cond, messages, schema, name, max_tokens, fallback=None):
         if stop.is_set():
             return {"error": "stopped"}
         row = dict(id=it["id"], cond=cond, **meta)
         try:
-            row.update(chat(a.base_url, a.model, messages, schema, name, int(max_tokens * mult), extra, a.api_key,
-                            not a.no_schema))
+            try:
+                row.update(ask(messages, schema, name, max_tokens))
+                if fallback is not None:
+                    row["prior_thinking"] = "kept"
+            except ApiError as e:  # the API refused the earlier turn's thinking blocks: resend that turn as text
+                if fallback is None or e.status != 400:
+                    raise
+                row.update(ask(fallback, schema, name, max_tokens))
+                row["prior_thinking"], row["prior_thinking_error"] = "dropped", str(e)[:300]
+            if row.get("finish") == "max_tokens":
+                row["error"] = "max_tokens"
             row["parsed"] = parse(row["raw"])
             # Some LM Studio builds (Qwen 3.5/3.6 MLX) open a think block in the template, so the schema-forced
             # answer is filed under reasoning_content with empty content. That is an answer, not reasoning.
@@ -216,8 +393,9 @@ def main():
         except Exception as e:  # logged, never fatal
             row["error"] = repr(e)
         log(row)
-        real_reasoning = (row.get("reasoning") or "").strip() and not row.get("answer_in_reasoning")
-        if a.thinking == "off" and not a.allow_reasoning and real_reasoning:
+        real_reasoning = ((row.get("reasoning") or "").strip() or row.get("thinking_blocks")) \
+            and not row.get("answer_in_reasoning")
+        if a.thinking == "off" and not allow_reasoning and real_reasoning:
             stop.set()
             print(f"STOPPED: {a.model} produced reasoning with --thinking off "
                   f"({row.get('reasoning_tokens')} tokens). Fix the setting or pass --allow-reasoning.", flush=True)
@@ -244,12 +422,19 @@ def main():
         if "explain" in conds and (explain_ids is None or it["id"] in explain_ids) \
                 and (it["id"], "explain_tashkeel") not in done:
             # turn 1 is the same prompt as the standalone i'rab call; at temperature 0 the answer is the
-            # same, so reuse it when we have it instead of paying for it twice
+            # same, so reuse it when we have it instead of paying for it twice. (Claude has no temperature
+            # setting: there, reusing the logged turn is what makes the two turns one real conversation.)
             first = done.get((it["id"], "irab")) or call(it, "irab", [sys_msg, irab_user], irab_schema(n), "irab", 120 * n)
             if not first.get("error"):
-                call(it, "explain_tashkeel",
-                     [sys_msg, irab_user, {"role": "assistant", "content": first["raw"]},
-                      {"role": "user", "content": FOLLOWUP_TASHKEEL}], TASHKEEL_SCHEMA, "tashkeel", 400)
+                follow = {"role": "user", "content": FOLLOWUP_TASHKEEL}
+                as_text = [sys_msg, irab_user, {"role": "assistant", "content": first["raw"]}, follow]
+                if claude and first.get("content"):
+                    # that turn came with thinking blocks: send it back exactly as received (text-only if refused)
+                    call(it, "explain_tashkeel",
+                         [sys_msg, irab_user, {"role": "assistant", "content": first["content"]}, follow],
+                         TASHKEEL_SCHEMA, "tashkeel", 400, fallback=as_text)
+                else:
+                    call(it, "explain_tashkeel", as_text, TASHKEEL_SCHEMA, "tashkeel", 400)
         with lock:
             progress[0] += 1
             print(f"[{meta['model']} {split} {a.thinking} r{a.run}] {progress[0]}/{len(items)} {it['id']}  "

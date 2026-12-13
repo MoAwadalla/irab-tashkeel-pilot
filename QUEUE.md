@@ -36,6 +36,21 @@ model's own code), so these entries skip LM Studio entirely:
    `</ifm|think_faster>` tag and moves any text before the tag into `reasoning`, so the guard still works.)
 3. **Stop the server** (kill the process), even if step 2 failed.
 
+## Entries with `"server": "anthropic"` (Claude API)
+
+No model loading. `python3 run_queue.py --server anthropic` runs only these and never touches LM Studio.
+
+1. **Preflight**: for each model and thinking mode, one sentence (three calls) goes into the real out file. A
+   setting that fails is logged (`preflight`, `FAILED`) and skipped; the others carry on. If the API refuses a
+   model's thinking-off setting, the queue falls back to adaptive thinking at low effort and logs that.
+2. **Run each split** for each mode in the entry's `"thinking"` list, into `runs/<label>/<split>.<mode>.r1.jsonl`:
+   `run.py --provider anthropic --model <key> --thinking <mode> ...` with the entry's `"workers"`.
+3. **Spend**: token usage is logged per row. After each split the log shows dollars so far for that model
+   (from the entry's `"price"`), and no new split starts once the total passes `--budget-usd`.
+
+The four Claude models run side by side, since they share no hardware. Local entries can list
+`"thinking": ["off", "on"]` too; the queue then runs both modes for them.
+
 ## Rules
 
 - **Resume, don't redo.** `run.py` already skips rows that are logged without an error, so rerunning the same

@@ -45,6 +45,33 @@ this gave only a 1.2× speed-up (142 s → 119 s for 16 calls), with identical o
 
 The run queue is specified in `QUEUE.md`; per-model keys and settings live in `models.json`.
 
+## Run the Claude models (API)
+
+Put the key in a git-ignored `.env` file in this folder (`ANTHROPIC_API_KEY=...`), then:
+
+```
+python3 run_queue.py --server anthropic
+```
+
+That runs Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2 on every split, thinking off and on, side by
+side, into `runs/<model>/<split>.<off|on>.r1.jsonl`. It tries one sentence per setting first, is safe to stop
+and restart, and starts no new split once the logged spend passes `--budget-usd` (default 250).
+
+What the two thinking settings mean on this API (Anthropic's docs, Dec 13, 2026):
+
+| Model | `--thinking off` sends | `--thinking on` sends |
+| --- | --- | --- |
+| Haiku 5.5 | thinking disabled, default effort | adaptive thinking, high effort |
+| Sonnet 5.5 | no up-front thinking (`between_tools`; it rejects `disabled`), default effort | adaptive thinking, high effort |
+| Opus 5.5, Fable 5.2 | adaptive thinking at **low** effort: these two cannot switch thinking off | adaptive thinking, high effort |
+
+So "off" for Opus and Fable is "least thinking the API allows", the same footnote Jais 3 carries. Every row logs
+`thinking_mode`, the effort sent and how many thinking blocks came back. The API accepts no temperature or
+seed, so Claude runs are not deterministic the way the local temperature-0 runs are. The schema sent to Claude
+drops the string-length and array-size limits, which its structured outputs reject.
+
+`python3 test_claude_adapter.py` checks all of this offline against a stand-in for the API (no key, no cost).
+
 ## Conditions
 
 - `tashkeel`: fresh conversation, diacritize the sentence.

@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
-"""Run the eval queue: every model in models.json marked "ok", every split, thinking off. Spec: QUEUE.md.
+"""Run the eval queue: every model in models.json marked "ok", every split. Spec: QUEUE.md.
+
+Thinking modes come from a model's "thinking" list in models.json (default: off only). Entries with
+"server": "anthropic" go to the Claude API: no model loading, the four models run side by side, one sentence
+is tried first for each setting (preflight), and the logged spend is checked against --budget-usd.
 
 Safe to kill and restart at any point: finished splits are skipped without loading the model, and run.py
 skips rows it already logged without an error.
 
   python3 run_queue.py                      the whole queue
   python3 run_queue.py --only gemma-4-e4b   one model (by label), whatever its status
+  python3 run_queue.py --server anthropic   only the Claude API entries (does not touch LM Studio)
   python3 run_queue.py --dry-run            print what would run
 
 Events go to runs/queue.log (tab-separated: time, model, split, event, seconds, rows, error rows, note).
 """
 import argparse
+import glob
 import json
 import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LMSTUDIO = os.environ.get("LMSTUDIO", "http://localhost:1234")
@@ -27,6 +35,10 @@ CONDS = ("tashkeel", "irab", "explain_tashkeel")
 LOG = os.path.join(HERE, "runs", "queue.log")
 
 current = {"instance": None, "server": None}  # what this queue has loaded, for cleanup
+ONLY_MODES = []                # --modes
+STOP = threading.Event()       # set when the queue is interrupted
+children = set()               # run.py processes in flight
+CLAUDE = []                    # every Claude entry in models.json, for the spend total
 
 
 def log(model, split, event, seconds="", rows="", errors="", note=""):
@@ -76,50 +88,174 @@ def progress(out, ids):
     return len(good & need), (len(missing) if errors else 0), not missing
 
 
-def out_path(m, split):
-    return os.path.join(HERE, "runs", m["label"], f"{split}.off.r1.jsonl")
+def modes(m):
+    """Thinking modes to run for a model: its "thinking" list in models.json, off only when absent."""
+    return [x for x in m.get("thinking", ["off"]) if not ONLY_MODES or x in ONLY_MODES]
 
 
-def run_split(m, split, base_url, model_arg):
+def out_path(m, split, mode="off"):
+    return os.path.join(HERE, "runs", m["label"], f"{split}.{mode}.r1.jsonl")
+
+
+def tag(m, split, mode):
+    """Split name for the log: plain for the old off-only local runs, split.mode otherwise."""
+    return split if mode == "off" and m.get("server") != "anthropic" else f"{split}.{mode}"
+
+
+def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off=""):
+    out = out_path(m, split, mode)
     cmd = [sys.executable, os.path.join(HERE, "run.py"), "--model", model_arg, "--label", m["label"],
-           "--quant", m.get("quant", ""), "--thinking", "off", "--data", os.path.join(HERE, split + ".jsonl"),
-           "--out", out_path(m, split), "--conditions", "tashkeel,irab,explain", "--workers", "4",
-           "--base-url", base_url]
-    if m.get("reasoning_effort"):
+           "--quant", m.get("quant", ""), "--thinking", mode, "--data", os.path.join(HERE, split + ".jsonl"),
+           "--out", out, "--conditions", "tashkeel,irab,explain", "--workers", str(m.get("workers", 4))]
+    if base_url:
+        cmd += ["--base-url", base_url]
+    if m.get("server") == "anthropic":
+        cmd += ["--provider", "anthropic"]
+        if claude_off and mode == "off":
+            cmd += ["--claude-off", claude_off]
+    if m.get("reasoning_effort") and mode == "off":  # the entry's value is its thinking-off setting
         cmd += ["--reasoning-effort", m["reasoning_effort"]]
     if m.get("allow_reasoning"):
         cmd.append("--allow-reasoning")
     if m.get("no_schema"):
         cmd.append("--no-schema")
-    os.makedirs(os.path.dirname(out_path(m, split)), exist_ok=True)
-    return subprocess.run(cmd, cwd=HERE).returncode
+    if ids:
+        cmd += ["--ids", ",".join(ids)]
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if STOP.is_set():
+        return 130
+    p = subprocess.Popen(cmd, cwd=HERE)
+    children.add(p)
+    try:
+        return p.wait()
+    finally:
+        children.discard(p)
 
 
-def do_splits(m, base_url, model_arg):
-    """Run every unfinished split, retrying error rows once. Returns False if the thinking guard fired."""
+def do_splits(m, base_url, model_arg, mode="off", claude_off="", budget=None):
+    """Run every unfinished split, retrying error rows once. Returns False if the thinking guard fired,
+    the spend limit was reached or the queue was interrupted."""
     for split in m.get("splits", []):
+        name = tag(m, split, mode)
         ids = split_ids(split)
-        good, errs, done = progress(out_path(m, split), ids)
+        out = out_path(m, split, mode)
+        good, errs, done = progress(out, ids)
         if done:
             continue
+        if STOP.is_set():
+            return False
+        if budget is not None and total_usd() > budget:
+            log(m["label"], name, "budget", note=f"not started: Claude spend ${total_usd():.2f} is over the "
+                                                 f"${budget:.0f} limit (--budget-usd)")
+            return False
         for attempt in (1, 2):
-            log(m["label"], split, "start" if attempt == 1 else "retry", rows=good)
+            log(m["label"], name, "start" if attempt == 1 else "retry", rows=good)
             t = time.time()
-            code = run_split(m, split, base_url, model_arg)
-            good, errs, done = progress(out_path(m, split), ids)
+            code = run_split(m, split, base_url, model_arg, mode, claude_off=claude_off)
+            good, errs, done = progress(out, ids)
             secs = round(time.time() - t)
+            if STOP.is_set():
+                return False
             if code == 3:
-                log(m["label"], split, "guard", secs, good, errs, "reasoning with thinking off; needs a settings fix")
+                log(m["label"], name, "guard", secs, good, errs, "reasoning with thinking off; needs a settings fix")
                 return False
             if done:
-                log(m["label"], split, "done", secs, good, 0)
+                log(m["label"], name, "done", secs, good, 0,
+                    f"${usd(m):.2f} spent on this model so far" if m.get("server") == "anthropic" else "")
                 break
-            log(m["label"], split, "error", secs, good, errs, f"run.py exit {code}")
+            log(m["label"], name, "error", secs, good, errs, f"run.py exit {code}")
     return True
 
 
 def pending(m):
-    return any(not progress(out_path(m, s), split_ids(s))[2] for s in m.get("splits", []))
+    return any(not progress(out_path(m, s, mode), split_ids(s))[2] for mode in modes(m) for s in m.get("splits", []))
+
+
+def rows_of(path):
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for l in f:
+                try:
+                    yield json.loads(l)
+                except ValueError:
+                    continue
+
+
+def usd(m):
+    """Dollars spent on one Claude model so far, from the token usage logged in its run files
+    (models.json "price": dollars per million input and output tokens)."""
+    price_in, price_out = m.get("price", (0, 0))
+    tin = tout = 0
+    for path in glob.glob(os.path.join(HERE, "runs", m["label"], "*.jsonl")):
+        for r in rows_of(path):
+            for u in [r.get("usage")] + (r.get("usage_retries") or []):
+                if isinstance(u, dict):
+                    tin += sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                       "cache_read_input_tokens"))
+                    tout += u.get("output_tokens") or 0
+    return (tin * price_in + tout * price_out) / 1e6
+
+
+def total_usd():
+    return sum(usd(m) for m in CLAUDE)
+
+
+def off_mode_used(m):
+    """The thinking_mode already in this model's thinking-off files, so a restart keeps the same setting."""
+    for split in m.get("splits", []):
+        for r in rows_of(out_path(m, split, "off")):
+            if not r.get("error") and r.get("thinking_mode"):
+                return r["thinking_mode"]
+    return ""
+
+
+def last_error(path):
+    err = ""
+    for r in rows_of(path):
+        if r.get("error"):
+            err = str(r["error"])
+    return err
+
+
+def preflight(m, mode, base):
+    """Try one sentence (three calls) into the real out file before the full run. Returns (ok, claude_off)."""
+    split = m["splits"][0]
+    first = split_ids(split)[:1]
+    out, name = out_path(m, split, mode), tag(m, split, mode)
+    claude_off = off_mode_used(m) if mode == "off" else ""
+    if progress(out, first)[2]:
+        return True, claude_off
+    t = time.time()
+    run_split(m, split, base, m["key"], mode, ids=first, claude_off=claude_off)
+    if progress(out, first)[2]:
+        log(m["label"], name, "preflight", round(time.time() - t), note="ok")
+        return True, claude_off
+    err = last_error(out)
+    if mode == "off" and not claude_off and "HTTP 400" in err and not STOP.is_set():
+        # the API refused this model's thinking-off setting: use adaptive thinking at low effort, and say so
+        run_split(m, split, base, m["key"], mode, ids=first, claude_off="adaptive")
+        if progress(out, first)[2]:
+            log(m["label"], name, "preflight", round(time.time() - t),
+                note="ok, but thinking could not be switched off; using adaptive at low effort. API said: " + err[:160])
+            return True, "adaptive"
+        err = last_error(out)
+    log(m["label"], name, "preflight", round(time.time() - t), note="FAILED, skipping this setting: " + err[:240])
+    return False, claude_off
+
+
+def run_anthropic(m, budget):
+    """One Claude model: preflight every thinking mode first, then the full runs."""
+    base = os.environ.get("ANTHROPIC_BASE_URL", "")
+    ready = []
+    for mode in modes(m):
+        if STOP.is_set():
+            return
+        ok, claude_off = preflight(m, mode, base)
+        if ok:
+            ready.append((mode, claude_off))
+    for mode, claude_off in ready:
+        if not do_splits(m, base, m["key"], mode, claude_off, budget):
+            return
 
 
 def run_lmstudio(m):
@@ -131,7 +267,9 @@ def run_lmstudio(m):
     current["instance"] = r["instance_id"]
     log(m["label"], "-", "load", round(time.time() - t))
     try:
-        do_splits(m, LMSTUDIO + "/v1", m["key"])
+        for mode in modes(m):
+            if not do_splits(m, LMSTUDIO + "/v1", m["key"], mode):
+                break
     finally:
         api("/api/v1/models/unload", {"instance_id": current["instance"]})
         log(m["label"], "-", "unload")
@@ -178,7 +316,9 @@ def run_mlx(m):
             log(m["label"], "-", "error", round(time.time() - t), note=f"mlx_lm.server did not start; see {logf.name}")
             return
         log(m["label"], "-", "load", round(time.time() - t), note="mlx_lm.server")
-        do_splits(m, f"http://127.0.0.1:{MLX_PORT}/v1", "default_model")
+        for mode in modes(m):
+            if not do_splits(m, f"http://127.0.0.1:{MLX_PORT}/v1", "default_model", mode):
+                break
     finally:
         stop_server()
         logf.close()
@@ -186,6 +326,10 @@ def run_mlx(m):
 
 
 def cleanup(*_):
+    STOP.set()
+    for p in list(children):
+        if p.poll() is None:
+            p.terminate()
     if current["instance"]:
         api("/api/v1/models/unload", {"instance_id": current["instance"]})
     stop_server()
@@ -196,29 +340,53 @@ def cleanup(*_):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="comma-separated labels to run, whatever their status")
+    ap.add_argument("--server", default="", help="only entries of this kind: lmstudio, mlx_lm or anthropic")
+    ap.add_argument("--modes", default="", help="only these thinking modes, e.g. off or off,on")
+    ap.add_argument("--budget-usd", type=float, default=250,
+                    help="start no new Claude split once the logged Claude spend passes this (default 250)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    ONLY_MODES[:] = [x for x in a.modes.split(",") if x]
     with open(os.path.join(HERE, "models.json"), encoding="utf-8") as f:
         models = json.load(f)
     only = [x for x in a.only.split(",") if x]
     todo = [m for m in models if (m["label"] in only if only else m.get("status") == "ok")]
+    if a.server:
+        todo = [m for m in todo if m.get("server", "lmstudio") == a.server]
+    CLAUDE[:] = [m for m in models if m.get("server") == "anthropic"]
     if a.dry_run:
         for m in todo:
-            for s in m.get("splits", []):
-                good, errs, done = progress(out_path(m, s), split_ids(s))
-                print(f"{m['label']:22s} {s:10s} {'done' if done else f'{good} rows so far'}"
-                      f"  via {m.get('server', 'lmstudio')}")
+            for mode in modes(m):
+                for s in m.get("splits", []):
+                    good, errs, done = progress(out_path(m, s, mode), split_ids(s))
+                    print(f"{m['label']:22s} {s:10s} {mode:3s} {'done' if done else f'{good} rows so far'}"
+                          f"  via {m.get('server', 'lmstudio')}")
+        if CLAUDE:
+            print(f"Claude spend logged so far: ${total_usd():.2f} (limit ${a.budget_usd:.0f})")
         return
     signal.signal(signal.SIGINT, cleanup)
     signal.signal(signal.SIGTERM, cleanup)
     log("-", "-", "queue", note=f"{len(todo)} models")
-    for m in todo:
-        if not pending(m):
-            continue
+
+    def safe(fn, m, *args):
         try:
-            (run_mlx if m.get("server") == "mlx_lm" else run_lmstudio)(m)
+            fn(m, *args)
         except Exception as e:  # never stop the queue for one model
             log(m["label"], "-", "error", note=repr(e)[:200])
+
+    claude = [m for m in todo if m.get("server") == "anthropic" and pending(m)]
+    if claude:
+        from run import read_key
+        if not (os.environ.get("ANTHROPIC_BASE_URL") or read_key("ANTHROPIC_API_KEY", os.path.join(HERE, ".env"))):
+            log("-", "-", "error", note="no Claude API key: set ANTHROPIC_API_KEY or put ANTHROPIC_API_KEY=... in .env")
+        else:  # the API models do not share hardware, so they run side by side
+            with ThreadPoolExecutor(max_workers=len(claude)) as ex:
+                list(ex.map(lambda m: safe(run_anthropic, m, a.budget_usd), claude))
+            log("-", "-", "cost", note=f"Claude spend logged so far: ${total_usd():.2f}")
+    for m in todo:
+        if m.get("server") == "anthropic" or not pending(m) or STOP.is_set():
+            continue
+        safe(run_mlx if m.get("server") == "mlx_lm" else run_lmstudio, m)
     log("-", "-", "queue", note="finished")
 
 

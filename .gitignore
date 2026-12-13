@@ -5,3 +5,4 @@ data/MASAQ.csv
 runs/_*
 data/quran-morphology.txt
 data/qiraat_pages/
+.env
