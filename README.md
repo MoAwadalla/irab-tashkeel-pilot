@@ -84,10 +84,52 @@ instead of `{"tashkeel": "الجملة مشكولة"}`, which ALLaM 7B copied as
 
 | File | Items | Gold | Rebuild |
 | --- | --- | --- | --- |
-| `pilot.jsonl` | 40 fresh MSA sentences, 121 targets | Full vowelling + i'rab (Claude, unreviewed) | `python3 build_dataset.py pilot.jsonl` |
-| `quran.jsonl` | 15 verses, 45 targets (pilot round 2) | MASAQ v5 expert i'rab | `python3 build_quran.py data/MASAQ.csv quran.jsonl 15 0 1` |
-| `quran_v1.jsonl` | 200 verses, 600 targets (v1) | MASAQ v5 expert i'rab, one role corrected (64:15 أجر is مبتدأ مؤخر) | `python3 build_quran.py data/MASAQ.csv quran_v1.jsonl 200 2026 3` |
-| `classical.jsonl` | 39 sentences, 152 targets: `batch` "pilot" (c01–c16, al-I'tibar and Ibn Jubayr, 58 targets) and "batch1" (c17–c39, six more books, 94 targets) | Targets only (Claude, NEEDS REVIEW in the review Sheet) | `python3 build_classical.py classical.jsonl` |
+| `pilot.jsonl` | 40 fresh MSA sentences, 121 targets | Full vowelling + i'rab (Claude). Gold v1: all 121 re-read, none changed; 8 reviewed by Mohamed, the rest backed as in `gold_evidence.csv` | `python3 build_dataset.py pilot.jsonl` |
+| `quran.jsonl` | 15 verses, 45 targets (pilot round 2), 1 not scored | MASAQ v5 expert i'rab | `python3 build_quran.py data/MASAQ.csv quran.jsonl 15 0 1` |
+| `quran_v1.jsonl` | 200 verses, 600 targets (v1), 12 of them not scored (`skip`) | MASAQ v5 expert i'rab. Gold v1: case checked against the Quranic Arabic Corpus, 31 role lists corrected or widened | `python3 build_quran.py data/MASAQ.csv quran_v1.jsonl 200 2026 3` |
+| `classical.jsonl` | 38 sentences, 143 targets: `batch` "pilot" (c01–c16 without c11, al-I'tibar and Ibn Jubayr, 54 targets) and "batch1" (c17–c39, six more books, 89 targets) | Targets only (Claude). Gold v1: four passes; 43 targets reviewed by Mohamed, the rest backed as in `gold_evidence.csv` | `python3 build_classical.py classical.jsonl` |
+
+### Gold status: v1 (Dec 12, 2026; re-read Dec 13)
+
+All three splits were re-checked and frozen as gold v1. What was done, and what it does and does not show:
+
+- **Quran.** Every target's case or mood was compared with the Quranic Arabic Corpus morphology, a separate
+  annotation project from MASAQ: 597 of 600 agree. The three differences are Corpus slips (17:21 درجاتٍ and
+  22:56 الصالحاتِ are منصوب بالكسرة, 44:17 فرعونَ is مجرور بالفتحة). `python3 verify_gold.py quran quran_v1.jsonl`
+  repeats this; it needs `data/quran-morphology.txt` from github.com/mustafa0x/quran-morphology (not committed).
+- **Not scored.** 12 Quran targets carry a `skip` reason and are left out of every metric, because the case
+  printed in the mushaf is not the only right answer for the verse as the model sees it: the case is set by
+  the previous verse (5), it differs across the canonical qira'at (5, one of them also in the first group),
+  or the unvowelled verse has a second grammatical reading (3). They stay in the file so prompts and finished
+  runs are unchanged. All 200 verses were then looked up in the ten readings one by one (`qiraat_check.py`, nquran.com,
+  الشاطبية والدرة): 16 i'rab-type differences, 10 on a target. Five of those targets are the ones not scored
+  for qira'at, one differs only in tanwin (27:89 فزع, either accepted), and four keep the حفص case because the
+  other reading is spelled differently (15:8 ننزل / تنزل, 20:112 يخاف / يخف, 25:25 ونزل / وننزل).
+- **Roles.** Wherever all five strongest models gave a role outside the accepted list, the target was read
+  against a published i'rab. 10 lists were widened or corrected (`ROLE_OVERRIDES`). A full read on Dec 13 widened 14 more
+  where the i'rab books give a second standard analysis or MASAQ labels one construction two ways (قليلا ما
+  تشكرون is نعت in 7:10 and مفعول مطلق in 67:23). The noun after a ظرف
+  accepts اسم مجرور as well as مضاف إليه in every split. Other roles are MASAQ's single label.
+- **Classical.** Third pass: each target re-derived without looking at the gold, then compared; no case or
+  sign changed. Qwen3.8 27B was then run on the split and each disagreement read. Seven targets were removed
+  because the unvowelled sentence allows another case (c11 whole, c26 كبيرة and كثيرة, c27 وسائر, c34 الطعام,
+  c36 ملك).
+  Dec 13: internal vowels re-read, one slip fixed (c24 المُفَجَّع had a kasra on the jim); no case ending changed.
+  All 51 targets Mohamed has reviewed stand (`review_verdicts.json`).
+- **MSA.** All 121 targets re-read; none changed.
+- **Outside evidence for the hand-built splits (Dec 13).** `python3 verify_gold.py evidence` writes
+  `gold_evidence.csv`, one row per classical and MSA target, saying what backs it besides its author:
+  a human verdict (51 so far, `review_verdicts.json`); two outside diacritizers that are not LLMs, CATT and
+  Mishkal, run with `ext_tashkeel.py`; the model panel; and the page of الآجرومية that states the rule for its
+  موقع and its علامة. Of 264 targets: 51 human, 193 where the ending is written the same way by at least two
+  sources of which at least one is not an LLM, 19 where the unvowelled spelling already fixes the case, and
+  1 (c37 فراسخ) backed by a cited parallel, وبينهما حجابٌ in Quran 7:46. None is left open. CATT writes the gold ending on 96% of
+  vowel-marked classical targets and 94% of MSA ones; Mishkal on 52% and 62%, so its agreement counts for little.
+- **Limit.** Tool agreement supports the written ending, not the موقع. Apart from the 51 reviewed targets,
+  the موقع labels of the classical and MSA splits rest on Claude's analysis plus the cited rule.
+
+`python3 verify_gold.py votes <split>.jsonl <split>` lists the targets where most of the model panel sides
+against the gold. It is a way to find gold errors to read by hand, not evidence by itself.
 
 `data/MASAQ.csv` (18 MB, CC BY) is not committed; download it from
 https://data.mendeley.com/datasets/9yvrzxktmr (version 5) if you need to rebuild the Quran split.

@@ -17,7 +17,24 @@ Second pass (Nov 30): all 39 sentences re-verified on their Shamela pages; c11's
 (out of context they also parse as على ذلك الحرصِ, بدل from ذلك, and both pilot models read it so);
 عطف بيان added to the role list and accepted wherever بدل is; منيعٌ in يقال له منيعٌ also accepts خبر.
 
-  python3 -I build_classical.py classical.jsonl
+Third pass (Dec 12): every target re-derived blind and compared (no case or sign changed); two targets
+dropped because the unvowelled sentence allows another case: c34 الطعام
+(أَشْخَصَ الطعامَ or أُشْخِصَ الطعامُ) and c36 ملك (ملكُ الحيرة as بدل, or ملكَ الحيرة as خبر كان).
+Then Qwen3.8 27B was run on the split and each of its disagreements read: c27 وسائر dropped (alone, the
+sentence also reads وسائرِ المدن as معطوف on مدائن), and c11 removed whole, since once الحرص can be read as
+مجرور its other noun أهلها can be فاعل. The noun after مع and بين accepts اسم مجرور as well as مضاف إليه, as
+in the MSA split. 38 sentences, 145 targets.
+
+Fourth pass (Dec 13): internal vowels of every target word re-read. One slip fixed: c24 المُفَجَّع (the poet's
+laqab takes a fatha on the jim; the gold had a kasra). The case ending was right, so no score changes.
+c36 نائبا also accepts حال, the role it has under the ملكَ reading that got ملك dropped.
+
+Mohamed's review (Dec 13): 51 targets marked صحيح so far (review_verdicts.json). c26 كبيرة and كثيرة dropped: he
+could not settle them, and the outside diacritizers split three ways (رفع as خبر, نصب as حال, جر). c37 فراسخ
+stays: he was unsure, but it is the مبتدأ مؤخر after a ظرف, the construction of وبينهما حجابٌ (Quran 7:46).
+38 sentences, 143 targets.
+
+  python3 build_classical.py classical.jsonl
 """
 import json
 import sys
@@ -100,9 +117,6 @@ S = [
     ("أمر", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
     ("شرعها", R["ism_inna"], "mansub", "fatha", "regular", "inna", {"suffix_len": 2}),
     ("منسوجة", R["khabar_inna"], "marfu", "damma", "regular", "inna")]),
- ("c11", "رحلة ابن جبير ص43", "يَحْمِلُ أَهْلَهَا على ذلك الحرص والرغبة في الكراء", [
-    ("يحمل", R["mudari"], "marfu", "damma", "verb", "verb_mood"),
-    ("أهلها", R["mafool"], "mansub", "fatha", "regular", "word_order", {"suffix_len": 2})]),
  ("c12", "رحلة ابن جبير ص43", "فَأَحَقُّ بلاد الله بحسبة يكون السَّيْفُ دِرَّتَهَا هذه الْبَلْدَةُ", [
     ("فأحق", R["mubtada_or_khabar"], "marfu", "damma", "regular", "fronted_khabar"),
     ("السيف", R["ism_kana"], "marfu", "damma", "regular", "kana"),
@@ -163,7 +177,7 @@ S = [
     ("ينتفخ", R["mudari"], "marfu", "damma", "verb", "verb_mood"),
     ("قحف", R["fail"], "marfu", "damma", "regular", "basic"),
     ("رأسه", R["mudaf"], "majrur", "kasra", "regular", "idafa", {"suffix_len": 1})]),
- ("c24", "نشوار المحاضرة ج4 ص104", "ومدح الْمُفَجِّعُ أَبَا القاسم التَّنُوخِيَّ فرأى منه جَفَاءً فكتب إليه", [
+ ("c24", "نشوار المحاضرة ج4 ص104", "ومدح الْمُفَجَّعُ أَبَا القاسم التَّنُوخِيَّ فرأى منه جَفَاءً فكتب إليه", [
     ("المفجع", R["fail"], "marfu", "damma", "regular", "basic"),
     ("أبا", R["mafool"], "mansub", "alif", "regular", "letter_sign"),
     ("التنوخي", R["naat_or_badal"], "mansub", "fatha", "regular", "naat"),
@@ -173,15 +187,12 @@ S = [
     ("يعطون", R["mudari"], "marfu", "thubut_nun", "verb", "verb_mood"),
     ("جرايات", R["mafool"], "mansub", "kasra", "sfp", "sound_fem_pl"),
     ("الملاحين", R["mudaf"], "majrur", "ya", "regular", "letter_sign")]),
- ("c26", "أحسن التقاسيم ص291", "وهلاورد هي أَجَلُّ من هلبك كَبِيرَةٌ كَثِيرَةُ الْفَوَاكِهِ خصبة جدا", [
+ ("c26", "أحسن التقاسيم ص291", "وهلاورد هي أَجَلُّ من هلبك كبيرة كثيرة الْفَوَاكِهِ خصبة جدا", [
     ("أجل", R["khabar"], "marfu", "damma", "diptote", "diptote"),
-    ("كبيرة", R["khabar"], "marfu", "damma", "regular", "basic"),
-    ("كثيرة", R["khabar"], "marfu", "damma", "regular", "basic"),
     ("الفواكه", R["mudaf"], "majrur", "kasra", "regular", "diptote_with_al")]),
- ("c27", "أحسن التقاسيم ص291", "ومنك أَكْبَرُ مَدَائِنِ الكورة وَسَائِرُ الْمُدُنِ على ما وصفنا", [
+ ("c27", "أحسن التقاسيم ص291", "ومنك أَكْبَرُ مَدَائِنِ الكورة وسائر الْمُدُنِ على ما وصفنا", [
     ("أكبر", R["khabar_or_mubtada"], "marfu", "damma", "regular", "diptote_in_idafa"),
     ("مدائن", R["mudaf"], "majrur", "kasra", "regular", "diptote_in_idafa"),
-    ("وسائر", R["mubtada"], "marfu", "damma", "regular", "basic"),
     ("المدن", R["mudaf"], "majrur", "kasra", "regular", "idafa")]),
  ("c28", "أحسن التقاسيم ص291", "وَكُلُّ مُدُنِ هذا الْإِقْلِيمِ عَامِرَةٌ ومن الخيرات مملوءة", [
     ("وكل", R["mubtada"], "marfu", "damma", "regular", "basic"),
@@ -190,7 +201,7 @@ S = [
     ("عامرة", R["khabar"], "marfu", "damma", "regular", "basic")]),
  ("c29", "تاريخ دمشق لابن القلانسي ج1 ص40", "فلما نظر الْمَغَارِبَةُ الذين كانوا مع أَبِي تغلب إلى مغاربة الفضل قد أقبلوا مع عسكر ابن جراح حملوا يُرِيدُونَ الدُّخُولَ معهم", [
     ("المغاربة", R["fail"], "marfu", "damma", "regular", "basic"),
-    ("أبي", R["mudaf"], "majrur", "ya", "regular", "letter_sign"),
+    ("أبي", R["mudaf_or_majrur"], "majrur", "ya", "regular", "letter_sign"),
     ("يريدون", R["mudari"], "marfu", "thubut_nun", "verb", "verb_mood"),
     ("الدخول", R["mafool"], "mansub", "fatha", "regular", "basic")]),
  ("c30", "تاريخ دمشق لابن القلانسي ج1 ص40", "ولم يَزَلْ على ذلك حتى تبعه رَجُلٌ من أَصْحَابِ ابن جراح يقال له مَنِيعٌ", [
@@ -214,24 +225,22 @@ S = [
     ("غير", R["majrur"], "majrur", "kasra", "regular", "jarr"),
     ("نعلم", R["mudari"], "mansub", "fatha", "verb", "verb_mood"),
     ("السبب", R["mafool"], "mansub", "fatha", "regular", "basic")]),
- ("c34", "النوادر السلطانية ص61", "واستدعى بِشَيْءٍ من الماورد فغسل عَيْنَيْهِ ثم أشخص الطَّعَامَ وحضر النَّاسُ", [
+ ("c34", "النوادر السلطانية ص61", "واستدعى بِشَيْءٍ من الماورد فغسل عَيْنَيْهِ ثم أشخص الطعام وحضر النَّاسُ", [
     ("بشيء", R["majrur"], "majrur", "kasra", "regular", "jarr"),
     ("عينيه", R["mafool"], "mansub", "ya", "regular", "letter_sign"),
-    ("الطعام", R["mafool"], "mansub", "fatha", "regular", "basic"),
     ("الناس", R["fail"], "marfu", "damma", "regular", "basic")]),
  ("c35", "النوادر السلطانية ص61", "وكان صَابِرًا على مُرِّ العيش وخشونته مع الْقُدْرَةِ التَّامَّةِ على غير ذلك احْتِسَابًا لله تعالى", [
     ("صابرا", R["khabar_kana"], "mansub", "fatha", "regular", "kana", {"skeleton_visible": True}),
     ("مر", R["majrur"], "majrur", "kasra", "regular", "jarr"),
-    ("القدرة", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
+    ("القدرة", R["mudaf_or_majrur"], "majrur", "kasra", "regular", "idafa"),
     ("التامة", R["naat"], "majrur", "kasra", "regular", "naat"),
     ("احتسابا", R["maf_liajlih"], "mansub", "fatha", "regular", "maf_liajlih", {"skeleton_visible": True})]),
- ("c36", "الفخري ص34", "كان النُّعْمَانُ بن الْمُنْذِرِ مَلِكُ الحيرة نَائِبًا لكسرى على العرب", [
+ ("c36", "الفخري ص34", "كان النُّعْمَانُ بن الْمُنْذِرِ ملك الحيرة نَائِبًا لكسرى على العرب", [
     ("النعمان", R["ism_kana"], "marfu", "damma", "regular", "kana"),
     ("المنذر", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
-    ("ملك", R["badal"], "marfu", "damma", "regular", "badal"),
-    ("نائبا", R["khabar_kana"], "mansub", "fatha", "regular", "kana", {"skeleton_visible": True})]),
+    ("نائبا", R["khabar_kana"] + ["حال"], "mansub", "fatha", "regular", "kana", {"skeleton_visible": True})]),
  ("c37", "الفخري ص34", "وبين الْحِيرَةِ وَالْمَدَائِنِ التي كانت سَرِيرَ ملك الأكاسرة فَرَاسِخُ مَعْدُودَةٌ", [
-    ("الحيرة", R["mudaf"], "majrur", "kasra", "regular", "idafa"),
+    ("الحيرة", R["mudaf_or_majrur"], "majrur", "kasra", "regular", "idafa"),
     ("والمدائن", R["maatuf"], "majrur", "kasra", "regular", "diptote_with_al"),
     ("سرير", R["khabar_kana"], "mansub", "fatha", "regular", "kana"),
     ("فراسخ", R["mubtada"], "marfu", "damma", "diptote", "diptote"),

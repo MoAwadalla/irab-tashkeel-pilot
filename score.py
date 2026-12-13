@@ -192,6 +192,8 @@ def score_pair(items, runs, tash_cond, irab_cond):
                 sent["irab_parse_fail"] += 1
                 ilist = None
         for j, t in enumerate(it["targets"]):
+            if t.get("skip"):  # asked about, not scored (see SKIP in build_quran.py)
+                continue
             row = dict(id=it["id"], word=t["word"], tag=t["tag"], morph=t["morph"], sign_type=t["sign_type"],
                        final=t["final"], skeleton_visible=t["skeleton_visible"],
                        gold_case=t["case"], gold_sign=t["sign"], gold_mark=t.get("gold_mark"))
@@ -220,7 +222,7 @@ def score_pair(items, runs, tash_cond, irab_cond):
                 wasl = t["before_wasl"]
                 m = row["mark"]
                 row["mark_ok"] = (m == t["gold_mark"]) or (wasl and t["sign"] == "sukun" and m in ("sukun", "kasra"))
-                row["tanwin_ok"] = row["mark_ok"] and (row["tanwin"] == t["gold_tanwin"])
+                row["tanwin_ok"] = row["mark_ok"] and (t.get("tanwin_any") or row["tanwin"] == t["gold_tanwin"])
                 if ilist is not None:
                     s, c = row["sign"], row["case"]
                     if m in ("none", "multi"):

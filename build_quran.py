@@ -33,9 +33,57 @@ ROLE = {
     "APPOS": ["بدل", "نعت", "عطف بيان"], "VOC": ["منادى"], "COGN": ["مفعول مطلق"], "ACC_SPECIF": ["تمييز"],
     "PURP": ["مفعول لأجله"], "EXCP": ["مستثنى"], "INTENCIF": ["توكيد"],
 }
+# Same case in every reading, but the readers differ on the tanwin (من فزعٍ يومئذ / من فزعِ يومئذ): either is accepted.
+TANWIN_ANY = {("27:89", "فزع")}
 # MASAQ role labels checked against a published i'rab (Nov 27, 2026) and corrected: (verse, bare word) -> roles
 ROLE_OVERRIDES = {
     ("64:15", "أجر"): ["مبتدأ"],  # وَاللَّهُ عِنْدَهُ أَجْرٌ: مبتدأ مؤخر, عنده متعلق بالخبر المقدم; MASAQ says PRED
+    # Third pass (Dec 12, 2026): every target where all five panel models gave a role outside the list was read
+    # against a published i'rab. These are the ones where the models' role is a standard analysis too.
+    ("64:8", "والنور"): ["معطوف", "اسم مجرور"],   # معطوف على لفظ الجلالة; MASAQ labels the conjunct PREP_OBJ
+    ("12:105", "آية"): ["اسم مجرور", "تمييز"],     # من آية: جار ومجرور، تمييز كأين
+    ("13:12", "خوفا"): ["حال", "مفعول لأجله"],
+    ("32:17", "جزاء"): ["مفعول مطلق", "مفعول لأجله"],
+    ("51:25", "سلام"): ["مبتدأ", "خبر"],           # سلامٌ عليكم, or أمري سلامٌ
+    ("38:66", "رب"): ["بدل", "نعت", "عطف بيان", "خبر"],   # or خبر لمبتدأ محذوف
+    ("41:3", "كتاب"): ["بدل", "نعت", "عطف بيان", "خبر"],
+    ("72:26", "عالم"): ["خبر", "بدل", "نعت"],
+    ("16:21", "غير"): ["نعت", "خبر"],
+    ("76:2", "أمشاج"): ["نعت", "بدل"],
+    # Fourth pass (Dec 13, 2026): all 600 targets read by eye. Roles where the i'rab books give a second standard
+    # analysis, or where MASAQ labels the same construction two ways (قليلا ما تشكرون is ADJ in 7:10, COGN in 67:23).
+    ("7:10", "قليلا"): ["نعت", "مفعول مطلق"],
+    ("67:23", "قليلا"): ["مفعول مطلق", "نعت"],
+    ("7:55", "تضرعا"): ["حال", "مفعول لأجله"],       # مصدر في موضع الحال, or مفعول له
+    ("32:16", "خوفا"): ["مفعول لأجله", "حال"],        # MASAQ has حال for the same pair in 13:12
+    ("21:35", "فتنة"): ["مفعول لأجله", "مفعول مطلق", "حال"],
+    ("8:69", "حلالا"): ["حال", "مفعول به"],
+    ("23:29", "منزلا"): ["مفعول مطلق", "مفعول به", "ظرف"],   # مصدر ميمي, or اسم مكان
+    ("31:26", "الغني"): ["خبر إن وأخواتها", "خبر"],   # هو is ضمير فصل, or مبتدأ with الغني its خبر
+    ("40:62", "الله"): ["خبر", "بدل", "عطف بيان"],    # ذلكم اللهُ ربكم
+    ("46:14", "جزاء"): ["مفعول مطلق", "مفعول لأجله"],  # same phrase as 32:17
+    ("51:25", "سلاما"): ["مفعول مطلق", "مفعول به"],
+    ("59:22", "عالم"): ["خبر", "بدل", "نعت"],         # as 72:26
+    ("5:21", "الأرض"): ["مفعول به", "ظرف"],           # after دخل, as in the hand-built splits
+    ("12:99", "مصر"): ["مفعول به", "ظرف"],
+}
+# Targets that stay in the file, so prompts and finished runs are unchanged, but are not scored: the case
+# printed in the mushaf (Hafs) is not the only correct answer for the verse as the model sees it.
+_PREV = "case is set by the previous verse, which the model is not shown"
+_QIRAAT = "case differs across the canonical qira'at"
+SKIP = {
+    ("18:41", "يصبح"): _PREV + " (معطوف على أن يؤتين ... ويرسل)",
+    ("28:6", "ونمكن"): _PREV + " (معطوف على أن نمن)",
+    ("28:6", "ونري"): _PREV + " (معطوف على أن نمن)",
+    ("40:3", "وقابل"): _PREV + " (نعت chain after من الله العزيز العليم)",
+    ("78:37", "رب"): _QIRAAT + " (جر / رفع), and it follows من ربك in the previous verse",
+    ("78:37", "الرحمن"): _QIRAAT + " (جر / رفع)",
+    ("73:9", "رب"): _QIRAAT + " (رفع / خفض)",
+    ("82:19", "يوم"): _QIRAAT + " (نصب / رفع)",
+    ("45:4", "آيات"): _QIRAAT + " (رفع / نصب; found in the Dec 13 pass)",
+    ("4:166", "الله"): "the unvowelled verse also reads لكنَّ اللهَ",
+    ("16:4", "الإنسان"): "the unvowelled verse also reads خُلِقَ الإنسانُ",
+    ("33:62", "سنة"): "the unvowelled verse also reads سنةُ اللهِ as مبتدأ",
 }
 
 EXPECT = {  # mark each case shows on each inflection class
@@ -91,7 +139,12 @@ def candidates(verses):
                 stats["marker_disagrees_with_printed_mark"] += 1
                 continue
             stats["eligible"] += 1
-            targets.append(dict(i=pos, word=bare[pos], roles=ROLE[st["Syntactic_Role"]], case=case, sign=sign,
+            roles = ROLE[st["Syntactic_Role"]]
+            if st["Syntactic_Role"] == "GEN_CONS" and pos and any(
+                    x["Morph_Type"] == "Stem" and x["Syntactic_Role"] in ("ADV_TIME", "ADV_PLCE")
+                    for x in words[order[pos - 1]]):
+                roles = ["مضاف إليه", "اسم مجرور"]  # after a ظرف (مع، بين، عند ...), as in the hand-built splits
+            targets.append(dict(i=pos, word=bare[pos], roles=roles, case=case, sign=sign,
                                 sign_type="haraka", tag="quran:" + st["Syntactic_Role"], morph=morph, final=False,
                                 suffix_len=0, skeleton_visible=False, before_wasl=wasl,
                                 gold_mark=printed, gold_tanwin=tan, masaq_morph=st["Morph_Tag"]))
@@ -134,6 +187,11 @@ def main():
             c = cands[(s, v)]
             for t in c["targets"]:
                 t["roles"] = ROLE_OVERRIDES.get((f"{s}:{v}", t["word"]), t["roles"])
+            for t in c["targets"]:
+                if (f"{s}:{v}", t["word"]) in SKIP:
+                    t["skip"] = SKIP[(f"{s}:{v}", t["word"])]
+                if (f"{s}:{v}", t["word"]) in TANWIN_ANY:
+                    t["tanwin_any"] = True
             item = dict(id=f"q{s}:{v}", text=" ".join(c["bare"]), gold=" ".join(c["gold"]),
                         targets=pick_targets(c["targets"], rng), source="MASAQ v5")
             f.write(json.dumps(item, ensure_ascii=False) + "\n")

@@ -1,6 +1,6 @@
 # Run queue spec (step 8)
 
-You write `queue.py` by hand. It works through `models.json` with no one watching, for about a day, and is
+`run_queue.py` implements this spec (not `queue.py`: that name would shadow Python's own `queue` module). It works through `models.json` with no one watching, for about a day, and is
 safe to kill and restart at any point.
 
 ## What one queue run does
