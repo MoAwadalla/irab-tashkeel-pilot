@@ -1,0 +1,127 @@
+2026-12-01 07:38:44	-	-	queue				11 models
+2026-12-01 07:38:44	jais-3-32b	-	warn				LM Studio has models loaded, sharing memory: qwen3.5-9b-heretic-t72-mlx
+2026-12-01 07:38:47	jais-3-32b	-	load	2			mlx_lm.server
+2026-12-01 07:38:47	jais-3-32b	quran_v1	start		0		
+2026-12-01 09:36:42	jais-3-32b	quran_v1	done	7075	600	0	
+2026-12-01 09:36:42	jais-3-32b	pilot	start		0		
+2026-12-01 09:51:25	jais-3-32b	pilot	done	883	120	0	
+2026-12-01 09:51:26	jais-3-32b	-	unload				server stopped
+2026-12-01 09:51:38	qwen3.8-27b	-	load	12			
+2026-12-01 09:51:38	qwen3.8-27b	quran_v1	start		0		
+2026-12-01 10:20:38	qwen3.8-27b	quran_v1	done	1739	600	0	
+2026-12-01 10:20:38	qwen3.8-27b	pilot	start		0		
+2026-12-01 10:25:10	qwen3.8-27b	pilot	done	272	120	0	
+2026-12-01 10:25:11	qwen3.8-27b	-	unload				
+2026-12-01 10:25:11	fanar-2-27b	-	error	0			load failed: {
+  "error": {
+    "type": "model_load_failed",
+    "message": "Failed to load LLM 'fanar-2-27b-instruct': Error: Engine protocol runtime llama-server for rmM7B9H6XP/JQZGyaZXBfoPJ exited before becomi
+2026-12-01 10:25:11	jais-3-7b	-	warn				LM Studio has models loaded, sharing memory: qwen3.5-9b-heretic-t72-mlx
+2026-12-01 10:25:14	jais-3-7b	-	load	3			mlx_lm.server
+2026-12-01 10:25:14	jais-3-7b	quran_v1	start		0		
+2026-12-01 10:46:40	jais-3-7b	quran_v1	done	1286	600	0	
+2026-12-01 10:46:40	jais-3-7b	pilot	start		0		
+2026-12-01 10:50:10	jais-3-7b	pilot	done	210	120	0	
+2026-12-01 10:50:10	jais-3-7b	-	unload				server stopped
+2026-12-01 10:50:10	jais-3-3.7b	-	warn				LM Studio has models loaded, sharing memory: qwen3.5-9b-heretic-t72-mlx
+2026-12-01 10:50:12	jais-3-3.7b	-	load	2			mlx_lm.server
+2026-12-01 10:50:12	jais-3-3.7b	quran_v1	start		0		
+2026-12-01 11:04:23	jais-3-3.7b	quran_v1	done	851	600	0	
+2026-12-01 11:04:23	jais-3-3.7b	pilot	start		0		
+2026-12-01 11:06:30	jais-3-3.7b	pilot	done	127	120	0	
+2026-12-01 11:06:30	jais-3-3.7b	-	unload				server stopped
+2026-12-01 11:06:30	jais-3-0.9b	-	warn				LM Studio has models loaded, sharing memory: qwen3.5-9b-heretic-t72-mlx
+2026-12-01 11:06:32	jais-3-0.9b	-	load	2			mlx_lm.server
+2026-12-01 11:06:32	jais-3-0.9b	quran_v1	start		0		
+2026-12-01 11:14:34	jais-3-0.9b	quran_v1	done	482	600	0	
+2026-12-01 11:14:34	jais-3-0.9b	pilot	start		0		
+2026-12-01 11:15:30	jais-3-0.9b	pilot	done	56	120	0	
+2026-12-01 11:15:30	jais-3-0.9b	-	unload				server stopped
+2026-12-01 11:15:37	gemma-4-e4b	-	load	7			
+2026-12-01 11:15:37	gemma-4-e4b	quran_v1	start		0		
+2026-12-01 11:21:08	gemma-4-e4b	quran_v1	done	331	600	0	
+2026-12-01 11:21:08	gemma-4-e4b	pilot	start		0		
+2026-12-01 11:22:03	gemma-4-e4b	pilot	done	55	120	0	
+2026-12-01 11:22:03	gemma-4-e4b	-	unload				
+2026-12-01 11:22:12	gemma-4-26b-a4b	-	load	9			
+2026-12-01 11:22:12	gemma-4-26b-a4b	quran_v1	start		0		
+2026-12-01 11:31:06	gemma-4-26b-a4b	quran_v1	done	534	600	0	
+2026-12-01 11:31:06	gemma-4-26b-a4b	pilot	start		0		
+2026-12-01 11:32:33	gemma-4-26b-a4b	pilot	done	87	120	0	
+2026-12-01 11:32:34	gemma-4-26b-a4b	-	unload				
+2026-12-01 11:32:38	qwen3.5-4b	-	load	4			
+2026-12-01 11:32:38	qwen3.5-4b	quran_v1	start		0		
+2026-12-01 11:39:19	qwen3.5-4b	quran_v1	done	401	600	0	
+2026-12-01 11:39:19	qwen3.5-4b	pilot	start		0		
+2026-12-01 11:40:29	qwen3.5-4b	pilot	done	70	120	0	
+2026-12-01 11:40:29	qwen3.5-4b	-	unload				
+2026-12-01 11:40:29	qwen3.6-35b-a3b	-	error	0			load failed: {
+  "error": {
+    "type": "model_load_failed",
+    "message": "Failed to load LLM 'qwen3.6-35b-a3b-mlx': Error: Model loading was stopped due to insufficient system resources. Continuing to load the 
+2026-12-01 11:40:33	allam-7b	-	load	3			
+2026-12-01 11:40:33	allam-7b	quran_v1	start		0		
+2026-12-01 11:48:49	allam-7b	quran_v1	done	496	600	0	
+2026-12-01 11:48:49	allam-7b	pilot	start		0		
+2026-12-01 11:49:57	allam-7b	pilot	done	68	120	0	
+2026-12-01 11:49:57	allam-7b	-	unload				
+2026-12-01 11:49:57	-	-	queue				finished
+2026-12-03 07:27:29	-	-	queue				11 models
+2026-12-03 07:27:30	fanar-2-27b	-	error	0			load failed: {
+  "error": {
+    "type": "model_load_failed",
+    "message": "Failed to load LLM 'fanar-2-27b-instruct': Error: Model loading was stopped due to insufficient system resources. Under the current sett
+2026-12-03 07:27:30	qwen3.6-35b-a3b	-	error	0			load failed: {
+  "error": {
+    "type": "model_load_failed",
+    "message": "Failed to load LLM 'qwen3.6-35b-a3b-mlx': Error: Model loading was stopped due to insufficient system resources. Continuing to load the 
+2026-12-03 07:27:30	-	-	queue				finished
+2026-12-03 07:27:48	-	-	queue				11 models
+2026-12-03 07:27:52	fanar-2-27b	-	load	4			
+2026-12-03 07:27:52	fanar-2-27b	quran_v1	start		0		
+2026-12-03 08:10:35	fanar-2-27b	quran_v1	done	2563	600	0	
+2026-12-03 08:10:35	fanar-2-27b	pilot	start		0		
+2026-12-03 08:21:37	fanar-2-27b	pilot	done	662	120	0	
+2026-12-03 08:21:42	fanar-2-27b	-	unload				
+2026-12-03 08:22:09	qwen3.6-35b-a3b	-	load	27			
+2026-12-03 08:22:09	qwen3.6-35b-a3b	quran_v1	start		0		
+2026-12-13 19:27:43	-	-	queue				2 models
+2026-12-13 19:27:43	-	-	error				no Claude API key: set ANTHROPIC_API_KEY or put ANTHROPIC_API_KEY=... in .env
+2026-12-13 19:27:43	-	-	queue				finished
+2026-12-13 19:28:23	-	-	queue				2 models
+2026-12-13 19:28:23	-	-	error				no Claude API key: set ANTHROPIC_API_KEY or put ANTHROPIC_API_KEY=... in .env
+2026-12-13 19:28:23	-	-	queue				finished
+2026-12-13 19:41:04	-	-	queue				2 models
+2026-12-13 19:43:04	-	-	error				no Claude credentials: sign in with `ant auth login`, or set ANTHROPIC_API_KEY, or put ANTHROPIC_API_KEY=... in .env
+2026-12-13 19:43:04	-	-	queue				finished
+2026-12-13 19:45:29	-	-	queue				2 models
+2026-12-13 19:45:34	claude-haiku-5-5	pilot.off	preflight	5			ok
+2026-12-13 19:45:34	claude-sonnet-5-5	pilot.off	preflight	5			ok
+2026-12-13 19:45:41	claude-sonnet-5-5	pilot.on	preflight	7			ok
+2026-12-13 19:45:41	claude-sonnet-5-5	pilot.off	start		3		
+2026-12-13 19:45:44	claude-haiku-5-5	pilot.on	preflight	10			ok
+2026-12-13 19:45:44	claude-haiku-5-5	pilot.off	start		3		
+2026-12-13 19:46:06	claude-sonnet-5-5	pilot.off	done	25	120	0	$0.41 spent on this model so far
+2026-12-13 19:46:06	claude-sonnet-5-5	classical.off	start		0		
+2026-12-13 19:46:08	claude-haiku-5-5	pilot.off	done	24	120	0	$0.02 spent on this model so far
+2026-12-13 19:46:08	claude-haiku-5-5	classical.off	start		0		
+2026-12-13 19:46:33	claude-sonnet-5-5	classical.off	done	27	114	0	$0.84 spent on this model so far
+2026-12-13 19:46:33	claude-sonnet-5-5	quran_v1.off	start		0		
+2026-12-13 19:46:35	claude-haiku-5-5	classical.off	done	27	114	0	$0.04 spent on this model so far
+2026-12-13 19:46:35	claude-haiku-5-5	quran_v1.off	start		0		
+2026-12-13 19:48:37	claude-haiku-5-5	quran_v1.off	done	122	600	0	$0.15 spent on this model so far
+2026-12-13 19:48:37	claude-haiku-5-5	pilot.on	start		3		
+2026-12-13 19:48:42	claude-sonnet-5-5	quran_v1.off	done	129	600	0	$3.03 spent on this model so far
+2026-12-13 19:48:42	claude-sonnet-5-5	pilot.on	start		3		
+2026-12-13 19:49:26	claude-sonnet-5-5	pilot.on	done	44	120	0	$3.53 spent on this model so far
+2026-12-13 19:49:26	claude-sonnet-5-5	classical.on	start		0		
+2026-12-13 19:50:02	claude-haiku-5-5	pilot.on	done	85	120	0	$0.20 spent on this model so far
+2026-12-13 19:50:02	claude-haiku-5-5	classical.on	start		0		
+2026-12-13 19:50:40	claude-sonnet-5-5	classical.on	done	74	114	0	$4.30 spent on this model so far
+2026-12-13 19:50:40	claude-sonnet-5-5	quran_v1.on	start		0		
+2026-12-13 19:52:00	claude-haiku-5-5	classical.on	done	118	114	0	$0.28 spent on this model so far
+2026-12-13 19:52:00	claude-haiku-5-5	quran_v1.on	start		0		
+2026-12-13 19:55:28	claude-sonnet-5-5	quran_v1.on	done	288	600	0	$7.66 spent on this model so far
+2026-12-13 20:00:12	claude-haiku-5-5	quran_v1.on	done	492	600	0	$0.60 spent on this model so far
+2026-12-13 20:00:12	-	-	cost				Claude spend logged so far: $8.26
+2026-12-13 20:00:12	-	-	queue				finished
