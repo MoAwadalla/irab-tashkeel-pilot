@@ -3,7 +3,7 @@
 
 Thinking modes come from a model's "thinking" list in models.json (default: off only). Entries with
 "server": "anthropic" go to the Claude API: no model loading, the four models run side by side, one sentence
-is tried first for each setting (preflight), and the logged spend is checked against --budget-usd.
+is tried first for each setting (preflight), and the runs stop once logged spend passes --budget-usd.
 
 Safe to kill and restart at any point: finished splits are skipped without loading the model, and run.py
 skips rows it already logged without an error.
@@ -11,6 +11,8 @@ skips rows it already logged without an error.
   python3 run_queue.py                      the whole queue
   python3 run_queue.py --only gemma-4-e4b   one model (by label), whatever its status
   python3 run_queue.py --server anthropic   only the Claude API entries (does not touch LM Studio)
+  python3 run_queue.py --check-key          are there Claude credentials here (ant sign-in or API key), and do
+                                            they work? (one tiny call)
   python3 run_queue.py --dry-run            print what would run
 
 Events go to runs/queue.log (tab-separated: time, model, split, event, seconds, rows, error rows, note).
@@ -37,6 +39,8 @@ LOG = os.path.join(HERE, "runs", "queue.log")
 current = {"instance": None, "server": None}  # what this queue has loaded, for cleanup
 ONLY_MODES = []                # --modes
 STOP = threading.Event()       # set when the queue is interrupted
+OVER = threading.Event()       # set when the Claude spend limit is reached mid-split
+POLL_S = float(os.environ.get("QUEUE_POLL_S", "15"))  # how often a running split is checked against the limit
 children = set()               # run.py processes in flight
 CLAUDE = []                    # every Claude entry in models.json, for the spend total
 
@@ -102,7 +106,7 @@ def tag(m, split, mode):
     return split if mode == "off" and m.get("server") != "anthropic" else f"{split}.{mode}"
 
 
-def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off=""):
+def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off="", budget=None):
     out = out_path(m, split, mode)
     cmd = [sys.executable, os.path.join(HERE, "run.py"), "--model", model_arg, "--label", m["label"],
            "--quant", m.get("quant", ""), "--thinking", mode, "--data", os.path.join(HERE, split + ".jsonl"),
@@ -127,7 +131,14 @@ def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off=""
     p = subprocess.Popen(cmd, cwd=HERE)
     children.add(p)
     try:
-        return p.wait()
+        while True:
+            try:
+                return p.wait(timeout=POLL_S)
+            except subprocess.TimeoutExpired:
+                if budget is not None and total_usd() > budget:  # hard stop: rows so far are kept
+                    OVER.set()
+                    p.terminate()
+                    return p.wait()
     finally:
         children.discard(p)
 
@@ -146,15 +157,20 @@ def do_splits(m, base_url, model_arg, mode="off", claude_off="", budget=None):
             return False
         if budget is not None and total_usd() > budget:
             log(m["label"], name, "budget", note=f"not started: Claude spend ${total_usd():.2f} is over the "
-                                                 f"${budget:.0f} limit (--budget-usd)")
+                                                 f"${budget:g} limit (--budget-usd)")
             return False
         for attempt in (1, 2):
             log(m["label"], name, "start" if attempt == 1 else "retry", rows=good)
             t = time.time()
-            code = run_split(m, split, base_url, model_arg, mode, claude_off=claude_off)
+            code = run_split(m, split, base_url, model_arg, mode, claude_off=claude_off, budget=budget)
             good, errs, done = progress(out, ids)
             secs = round(time.time() - t)
             if STOP.is_set():
+                return False
+            if budget is not None and OVER.is_set() and not done:
+                log(m["label"], name, "budget", secs, good, errs,
+                    f"stopped: Claude spend ${total_usd():.2f} reached the ${budget:g} limit (--budget-usd). "
+                    "Rows so far are kept; a later start with a higher limit resumes")
                 return False
             if code == 3:
                 log(m["label"], name, "guard", secs, good, errs, "reasoning with thinking off; needs a settings fix")
@@ -246,6 +262,10 @@ def preflight(m, mode, base):
 def run_anthropic(m, budget):
     """One Claude model: preflight every thinking mode first, then the full runs."""
     base = os.environ.get("ANTHROPIC_BASE_URL", "")
+    if total_usd() > budget:
+        log(m["label"], "-", "budget", note=f"not started: Claude spend ${total_usd():.2f} is over the "
+                                            f"${budget:g} limit (--budget-usd)")
+        return
     ready = []
     for mode in modes(m):
         if STOP.is_set():
@@ -325,6 +345,37 @@ def run_mlx(m):
         log(m["label"], "-", "unload", note="server stopped")
 
 
+def check_key():
+    """Say where the Claude credentials come from and whether the API accepts them. Nothing secret is printed."""
+    import run
+    source, cred = run.claude_credentials(os.path.join(HERE, ".env"))
+    if not source:
+        print("No Claude credentials found. Any one of these works:\n"
+              "  1. sign in once with the ant CLI:  ant auth login   (over SSH: ant auth login --no-browser)\n"
+              "  2. export ANTHROPIC_API_KEY in this shell\n"
+              "  3. put ANTHROPIC_API_KEY=... in the .env file here")
+        if run._ANT["error"]:
+            print("ant said:", run._ANT["error"])
+        return 1
+    print(f"Using {source}. Asking Claude Haiku 5.5 for one word...")
+    base = os.environ.get("ANTHROPIC_BASE_URL", "") or "https://api.anthropic.com/v1"
+    try:
+        r = run.post_json(base.rstrip("/") + "/messages",
+                          {"model": "claude-haiku-5-5", "max_tokens": 16, "thinking": {"type": "disabled"},
+                           "messages": [{"role": "user", "content": "Reply with the single word: ready"}]},
+                          dict({"content-type": "application/json", "anthropic-version": run.ANTHROPIC_VERSION},
+                               **run.claude_headers(cred)), timeout=60, tries=2)
+    except run.ApiError as e:
+        print("The API did not accept the request:", str(e)[:300])
+        return 1
+    except Exception as e:
+        print("Could not reach the API:", repr(e)[:200])
+        return 1
+    text = "".join(b.get("text") or "" for b in r.get("content") or [] if b.get("type") == "text").strip()
+    print(f"It works. Haiku answered: {text!r}")
+    return 0
+
+
 def cleanup(*_):
     STOP.set()
     for p in list(children):
@@ -342,10 +393,15 @@ def main():
     ap.add_argument("--only", default="", help="comma-separated labels to run, whatever their status")
     ap.add_argument("--server", default="", help="only entries of this kind: lmstudio, mlx_lm or anthropic")
     ap.add_argument("--modes", default="", help="only these thinking modes, e.g. off or off,on")
-    ap.add_argument("--budget-usd", type=float, default=250,
-                    help="start no new Claude split once the logged Claude spend passes this (default 250)")
+    ap.add_argument("--budget-usd", type=float, default=30,
+                    help="stop the Claude runs once their logged spend, all models and all earlier runs included, "
+                         "passes this many dollars (default 30)")
+    ap.add_argument("--check-key", "--check-auth", dest="check_key", action="store_true",
+                    help="say where the Claude credentials come from and try them with one call")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if a.check_key:
+        sys.exit(check_key())
     ONLY_MODES[:] = [x for x in a.modes.split(",") if x]
     with open(os.path.join(HERE, "models.json"), encoding="utf-8") as f:
         models = json.load(f)
@@ -362,7 +418,7 @@ def main():
                     print(f"{m['label']:22s} {s:10s} {mode:3s} {'done' if done else f'{good} rows so far'}"
                           f"  via {m.get('server', 'lmstudio')}")
         if CLAUDE:
-            print(f"Claude spend logged so far: ${total_usd():.2f} (limit ${a.budget_usd:.0f})")
+            print(f"Claude spend logged so far: ${total_usd():.2f} (limit ${a.budget_usd:g})")
         return
     signal.signal(signal.SIGINT, cleanup)
     signal.signal(signal.SIGTERM, cleanup)
@@ -376,9 +432,10 @@ def main():
 
     claude = [m for m in todo if m.get("server") == "anthropic" and pending(m)]
     if claude:
-        from run import read_key
-        if not (os.environ.get("ANTHROPIC_BASE_URL") or read_key("ANTHROPIC_API_KEY", os.path.join(HERE, ".env"))):
-            log("-", "-", "error", note="no Claude API key: set ANTHROPIC_API_KEY or put ANTHROPIC_API_KEY=... in .env")
+        from run import claude_credentials
+        if not (os.environ.get("ANTHROPIC_BASE_URL") or claude_credentials(os.path.join(HERE, ".env"))[0]):
+            log("-", "-", "error", note="no Claude credentials: sign in with `ant auth login`, or set "
+                                        "ANTHROPIC_API_KEY, or put ANTHROPIC_API_KEY=... in .env")
         else:  # the API models do not share hardware, so they run side by side
             with ThreadPoolExecutor(max_workers=len(claude)) as ex:
                 list(ex.map(lambda m: safe(run_anthropic, m, a.budget_usd), claude))

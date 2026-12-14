@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +34,8 @@ AR_SIGN = {v: k for k, v in run.SIGNS.items()}
 ACCEPTS = {"claude-haiku-5-5": {"disabled"}, "claude-sonnet-5-5": {"between_tools"},
            "claude-opus-5-5": set(), "claude-fable-5-2": set(), "claude-haiku-5-5-leak": {"disabled"}}
 DEFAULT_EFFORT = {"claude-haiku-5-5": "medium", "claude-opus-5-5": "medium"}
-FLAGS = {"reject_prior_thinking": False, "reject_between_tools": False, "hiccups": 2}
+FLAGS = {"reject_prior_thinking": False, "reject_between_tools": False, "hiccups": 2, "delay": 0,
+         "bearer_calls": 0}
 SEEN = []  # (model, thinking type, effort) of every accepted request
 LOCK = threading.Lock()
 
@@ -68,8 +70,8 @@ def bad_schema(s, path="schema"):
 
 def check(headers, body):
     """Return an error message for a request the real API would answer with HTTP 400, else None."""
-    if not headers.get("x-api-key"):
-        return "missing x-api-key"
+    if not headers.get("x-api-key") and not headers.get("authorization"):
+        return "missing credentials"
     if headers.get("anthropic-version") != "2026-10-21":
         return "anthropic-version must be 2026-10-21"
     for k in ("temperature", "top_p", "top_k", "seed"):
@@ -134,6 +136,10 @@ def check(headers, body):
 def answer(body):
     model, msgs = body["model"], body["messages"]
     first = msgs[0]["content"]
+    if "الجملة: " not in first:  # not an eval prompt (the --check-key call): a plain one-word reply
+        return {"id": "msg_test", "type": "message", "role": "assistant", "model": model,
+                "content": [{"type": "text", "text": "ready"}], "stop_reason": "end_turn",
+                "usage": {"input_tokens": 12, "output_tokens": 1}}
     sentence = first.split("الجملة: ", 1)[1].split("\n", 1)[0]
     it = ITEMS[sentence]
     want_tashkeel = first.startswith(run.TASHKEEL_PROMPT[:12]) or msgs[-1]["content"] == run.FOLLOWUP_TASHKEEL
@@ -183,10 +189,19 @@ class Handler(BaseHTTPRequestHandler):
         if hiccup == 1:
             return self.reply(529, {"type": "error", "error": {"type": "overloaded_error", "message": "busy"}},
                               [("retry-after", "0")])
+        auth = self.headers.get("authorization") or ""
+        if auth:  # a sign-in token: tok-1 runs out after four calls, tok-2 is its replacement
+            with LOCK:
+                FLAGS["bearer_calls"] += 1
+                good = auth == "Bearer tok-2" or (auth == "Bearer tok-1" and FLAGS["bearer_calls"] <= 4)
+            if not good:
+                return self.reply(401, {"type": "error", "error": {"type": "authentication_error",
+                                                                   "message": "token expired"}})
         with LOCK:
             err = check(self.headers, body)
         if err:
             return self.reply(400, {"type": "error", "error": {"type": "invalid_request_error", "message": err}})
+        time.sleep(FLAGS["delay"])
         self.reply(200, answer(body))
 
 
@@ -285,10 +300,14 @@ def main():
     ok(r["finish"] == "max_tokens", "stand-in cuts off small max_tokens")
 
     # 7. keys: none -> clear exit and no rows; key file works; the key never reaches a row or the output
-    bare = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    # no key, and a PATH with no ant on it (a real sign-in on this machine must not leak into the test)
+    nobin = os.path.join(tmp, "nobin")
+    os.makedirs(nobin)
+    bare = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+    bare["PATH"] = nobin
     out = os.path.join(tmp, "nokey.jsonl")
     p = harness("claude-haiku-5-5", "off", out, e=bare, key_file=os.path.join(tmp, "missing.env"))
-    ok(p.returncode != 0 and "No Claude API key" in p.stderr and not rows(out), "no key: clear exit")
+    ok(p.returncode != 0 and "No Claude credentials" in p.stderr and not rows(out), "no credentials: clear exit")
     kf = os.path.join(tmp, "key.env")
     open(kf, "w").write('# comment\nexport ANTHROPIC_API_KEY="secret-test-value"\n')
     out = os.path.join(tmp, "keyfile.jsonl")
@@ -308,7 +327,7 @@ def main():
               if m.get("server") == "anthropic"]
     ok(len(models) == 4, "four Claude entries in models.json")
     for m in models:
-        m["splits"] = ["pilot"]
+        m["splits"], m["status"] = ["pilot"], "ok"
     json.dump(models, open(os.path.join(q, "models.json"), "w"))
     qenv = dict(env, ANTHROPIC_BASE_URL=base)
     FLAGS["reject_between_tools"] = True  # pretend the API refuses Sonnet's thinking-off setting
@@ -333,6 +352,59 @@ def main():
     p = subprocess.run([sys.executable, "run_queue.py", "--server", "anthropic", "--dry-run"], cwd=q, env=qenv,
                        capture_output=True, text=True)
     ok(p.stdout.count(" done ") == 8, "queue: dry run shows 8 finished settings")
+
+    # 9. --check-key: finds the key, tries it, never prints it; and says so plainly when there is none
+    p = subprocess.run([sys.executable, "run_queue.py", "--check-key"], cwd=q, capture_output=True, text=True,
+                       env=dict(qenv, ANTHROPIC_API_KEY="secret-test-value"))
+    ok(p.returncode == 0 and "It works" in p.stdout and "this shell" in p.stdout
+       and "secret-test-value" not in p.stdout + p.stderr, f"--check-key with a key: {p.stdout} {p.stderr[-200:]}")
+    p = subprocess.run([sys.executable, "run_queue.py", "--check-key"], cwd=q, capture_output=True, text=True,
+                       env=dict(bare, ANTHROPIC_BASE_URL=base))
+    ok(p.returncode == 1 and "No Claude credentials found" in p.stdout, "--check-key without credentials")
+
+    # 11. no API key at all: the ant CLI's sign-in is used, and a token that runs out mid-run is replaced
+    fake = os.path.join(tmp, "fakebin")
+    os.makedirs(fake)
+    with open(os.path.join(fake, "ant"), "w") as f:  # stand-in for the ant CLI: tok-1 first, then tok-2
+        f.write('#!/bin/sh\n[ "$1 $2 $3" = "auth print-credentials --access-token" ] || { echo "unexpected: $*" >&2; exit 2; }\n'
+                'n=$(cat "$ANT_STATE" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$ANT_STATE"\n'
+                '[ $n -eq 1 ] && echo tok-1 || echo tok-2\n')
+    os.chmod(os.path.join(fake, "ant"), 0o755)
+    state = os.path.join(tmp, "ant_state")
+    signed_in = dict(bare, PATH=fake + os.pathsep + "/usr/bin" + os.pathsep + "/bin", ANT_STATE=state)
+    FLAGS["bearer_calls"] = 0
+    out = os.path.join(tmp, "ant.jsonl")
+    p = harness("claude-haiku-5-5", "off", out, e=signed_in, key_file=os.path.join(tmp, "missing.env"))
+    rs = rows(out)
+    ok(p.returncode == 0 and len(rs) == 9 and not any(r.get("error") for r in rs) and all(r.get("parsed") for r in rs),
+       f"ant sign-in: 9 clean rows ({len(rs)})\n{p.stdout[-300:]}{p.stderr[-300:]}")
+    ok({r.get("auth") for r in rs} == {"ant sign-in"} and int(open(state).read()) >= 2,
+       "ant sign-in: rows say so, and the expired token was replaced")
+    ok("tok-" not in open(out, encoding="utf-8").read() + p.stdout + p.stderr, "ant sign-in: the token is never written")
+    p = subprocess.run([sys.executable, "run_queue.py", "--check-key"], cwd=q, capture_output=True, text=True,
+                       env=dict(signed_in, ANTHROPIC_BASE_URL=base))
+    ok(p.returncode == 0 and "ant CLI sign-in" in p.stdout and "It works" in p.stdout and "tok-" not in p.stdout,
+       f"--check-key with an ant sign-in: {p.stdout} {p.stderr[-200:]}")
+
+    # 10. spend limit: the runs stop once logged spend passes it, keep their rows, and a restart sends nothing
+    q2 = os.path.join(tmp, "repo2")
+    os.makedirs(q2)
+    for f in ("run.py", "run_queue.py", "pilot.jsonl", "models.json"):
+        shutil.copy(os.path.join(q, f), q2)
+    FLAGS["delay"] = 0.25
+    lim = dict(qenv, QUEUE_POLL_S="0.2")
+    p = subprocess.run([sys.executable, "run_queue.py", "--server", "anthropic", "--budget-usd", "0.2"], cwd=q2,
+                       env=lim, capture_output=True, text=True)
+    FLAGS["delay"] = 0
+    logtxt = open(os.path.join(q2, "runs", "queue.log"), encoding="utf-8").read()
+    n_rows = sum(len(rows(os.path.join(q2, "runs", m["label"], f"pilot.{mode}.r1.jsonl")))
+                 for m in models for mode in ("off", "on"))
+    ok(p.returncode == 0 and "\tbudget\t" in logtxt and 0 < n_rows < 72,
+       f"spend limit stops the runs early ({n_rows} of 72 rows)\n{logtxt[-500:]}")
+    del SEEN[:]
+    p = subprocess.run([sys.executable, "run_queue.py", "--server", "anthropic", "--budget-usd", "0.2"], cwd=q2,
+                       env=lim, capture_output=True, text=True)
+    ok(p.returncode == 0 and not SEEN, "over the limit: a restart sends nothing")
 
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"Claude adapter: all {checks[0]} checks passed (stand-in API, no network)")

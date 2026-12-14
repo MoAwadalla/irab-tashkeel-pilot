@@ -46,7 +46,8 @@ No model loading. `python3 run_queue.py --server anthropic` runs only these and 
 2. **Run each split** for each mode in the entry's `"thinking"` list, into `runs/<label>/<split>.<mode>.r1.jsonl`:
    `run.py --provider anthropic --model <key> --thinking <mode> ...` with the entry's `"workers"`.
 3. **Spend**: token usage is logged per row. After each split the log shows dollars so far for that model
-   (from the entry's `"price"`), and no new split starts once the total passes `--budget-usd`.
+   (from the entry's `"price"`). The runs stop, keeping their rows, once the total across all Claude
+   run files passes `--budget-usd` (default 30); a running split is checked every 15 seconds.
 
 The four Claude models run side by side, since they share no hardware. Local entries can list
 `"thinking": ["off", "on"]` too; the queue then runs both modes for them.

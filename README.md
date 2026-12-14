@@ -47,15 +47,22 @@ The run queue is specified in `QUEUE.md`; per-model keys and settings live in `m
 
 ## Run the Claude models (API)
 
-Put the key in a git-ignored `.env` file in this folder (`ANTHROPIC_API_KEY=...`), then:
+Sign in once with Anthropic's `ant` CLI (`ant auth login`; over SSH add `--no-browser`). No API key is needed:
+`run.py` asks `ant` for a short-lived access token and renews it during the run. An `ANTHROPIC_API_KEY` in the
+shell, or in a git-ignored `.env` file in this folder, is used instead when present. Then:
 
 ```
 python3 run_queue.py --server anthropic
 ```
 
-That runs Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2 on every split, thinking off and on, side by
+`python3 run_queue.py --check-key` says which credentials it found (API key in the shell, `.env`, or the `ant`
+sign-in) and tries them with one tiny call; it never prints them. Over SSH, start the run inside `tmux` so it
+keeps going after you disconnect.
+
+That runs every Claude entry marked `ok` in `models.json` (Haiku 5.5 and Sonnet 5.5 now; Opus 5.5 and
+Fable 5.2 are held back until there is more API credit) on every split, thinking off and on, side by
 side, into `runs/<model>/<split>.<off|on>.r1.jsonl`. It tries one sentence per setting first, is safe to stop
-and restart, and starts no new split once the logged spend passes `--budget-usd` (default 250).
+and restart, and stops once the logged spend passes `--budget-usd` (default 30, counted across all Claude runs so far).
 
 What the two thinking settings mean on this API (Anthropic's docs, Dec 13, 2026):
 

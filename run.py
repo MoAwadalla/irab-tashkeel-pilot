@@ -9,8 +9,9 @@ with thinking off, the run stops after the first call instead of quietly burning
 --reasoning-effort (default "high") and multiplies the token limits by --max-tokens-mult.
 Use one --out file per (model, split, thinking, run): score.py keys rows by (id, condition).
 
-Claude API: --provider anthropic talks to the Messages API directly. The key comes from ANTHROPIC_API_KEY or
-the git-ignored .env file, never from the command line. That API accepts no temperature or seed, so Claude
+Claude API: --provider anthropic talks to the Messages API directly. Credentials, in this order: ANTHROPIC_API_KEY
+in the shell, the git-ignored .env file, or the ant CLI's stored sign-in (`ant auth login`, no API key needed).
+Nothing secret comes from the command line or is logged. That API accepts no temperature or seed, so Claude
 runs are not deterministic. --thinking off sends the least thinking each model allows (see CLAUDE_OFF: Opus 5.5
 and Fable 5.2 cannot switch it off, so they run at low effort); --thinking on is adaptive thinking at high effort.
 
@@ -24,13 +25,21 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import ssl
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+try:
+    import fcntl
+except ImportError:  # not on Windows
+    fcntl = None
 
 SYSTEM = "أنت خبير في النحو والصرف العربي. أجب دائمًا بصيغة JSON فقط دون أي شرح."
 
@@ -148,6 +157,61 @@ def read_key(name, key_file):
     return ""
 
 
+_ANT = {"token": "", "at": 0.0, "error": ""}
+_ANT_LOCK = threading.Lock()
+
+
+def ant_token(stale=""):
+    """Access token from the ant CLI's stored sign-in (`ant auth login`), sent as a Bearer token. The CLI
+    refreshes it when it is expired or close to it. Cached for a few minutes; never logged or printed.
+    stale: a token the API has just rejected. If another thread already fetched a newer one, that is returned;
+    otherwise the CLI is asked again."""
+    with _ANT_LOCK:
+        if _ANT["token"] and _ANT["token"] != stale and time.time() - _ANT["at"] < 240:
+            return _ANT["token"]
+        exe = shutil.which("ant")
+        if not exe:
+            _ANT["error"] = "the ant CLI is not on PATH"
+            return ""
+        lock = open(os.path.join(tempfile.gettempdir(), "irab_ant_token.lock"), "w")
+        try:
+            if fcntl:
+                fcntl.flock(lock, fcntl.LOCK_EX)  # one refresh at a time across the run.py processes
+            p = subprocess.run([exe, "auth", "print-credentials", "--access-token"], capture_output=True, text=True,
+                               timeout=120)
+        except Exception as e:
+            _ANT["error"] = repr(e)[:200]
+            return ""
+        finally:
+            lock.close()
+        tok = p.stdout.strip()
+        if p.returncode != 0 or not tok or len(tok.split()) != 1:
+            _ANT["error"] = (p.stderr.strip() or "ant printed no access token")[:300]
+            return ""
+        _ANT.update(token=tok, at=time.time(), error="")
+        return tok
+
+
+def claude_credentials(key_file):
+    """(where they come from, credential) for the Claude API: an API key string, or ant_token for a sign-in.
+    ('', None) when there are none."""
+    if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        return "the ANTHROPIC_API_KEY set in this shell", os.environ["ANTHROPIC_API_KEY"].strip()
+    key = read_key("ANTHROPIC_API_KEY", key_file)
+    if key:
+        return "the .env file", key
+    if ant_token():
+        return "your ant CLI sign-in", ant_token
+    return "", None
+
+
+def claude_headers(cred, stale=""):
+    """An API key goes in x-api-key; an OAuth access token from the ant sign-in goes in Authorization."""
+    if callable(cred):
+        return {"authorization": "Bearer " + cred(stale)}
+    return {"x-api-key": cred}
+
+
 _SSL = []
 
 
@@ -223,9 +287,15 @@ def chat_claude(base_url, model, messages, schema, max_tokens, api_key, structur
         body["output_config"] = out_cfg
     body.update(extra)
     t0 = time.time()
-    resp = post_json(base_url.rstrip("/") + "/messages", body,
-                     {"content-type": "application/json", "x-api-key": api_key,
-                      "anthropic-version": ANTHROPIC_VERSION})
+    url, hdr = base_url.rstrip("/") + "/messages", {"content-type": "application/json",
+                                                    "anthropic-version": ANTHROPIC_VERSION}
+    cred = claude_headers(api_key)
+    try:
+        resp = post_json(url, body, dict(hdr, **cred))
+    except ApiError as e:  # a sign-in token ran out mid-run: get a fresh one and ask again
+        if e.status != 401 or not callable(api_key):
+            raise
+        resp = post_json(url, body, dict(hdr, **claude_headers(api_key, stale=cred["authorization"][7:])))
     blocks = resp.get("content") or []
     think = [b for b in blocks if b.get("type") in ("thinking", "redacted_thinking")]
     row = dict(raw="".join(b.get("text") or "" for b in blocks if b.get("type") == "text"),
@@ -321,12 +391,14 @@ def main():
     room = 0
     if claude:
         a.base_url = a.base_url or "https://api.anthropic.com/v1"
-        a.api_key = read_key("ANTHROPIC_API_KEY", a.key_file)
-        if not a.api_key:
-            sys.exit(f"No Claude API key: set ANTHROPIC_API_KEY, or put ANTHROPIC_API_KEY=... in {a.key_file}")
+        source, a.api_key = claude_credentials(a.key_file)
+        if not source:
+            sys.exit("No Claude credentials: sign in with `ant auth login`, or set ANTHROPIC_API_KEY, or put "
+                     f"ANTHROPIC_API_KEY=... in {a.key_file}" + (f" (ant: {_ANT['error']})" if _ANT["error"] else ""))
         c_think, c_effort, c_mode = claude_setup(a.model, a.thinking, a.reasoning_effort, a.claude_off)
         room = 16000 if a.thinking == "on" else 6000 if c_mode == "adaptive" else 0  # thinking counts toward max_tokens
-        meta.update(provider="anthropic", thinking_mode=c_mode, reasoning_effort=c_effort or "model default")
+        meta.update(provider="anthropic", thinking_mode=c_mode, reasoning_effort=c_effort or "model default",
+                    auth="ant sign-in" if callable(a.api_key) else "api key")
         print(f"[{meta['model']}] --thinking {a.thinking}: thinking {c_think['type']}, "
               f"effort {c_effort or 'model default'}", flush=True)
     else:
