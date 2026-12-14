@@ -59,8 +59,8 @@ python3 run_queue.py --server anthropic
 sign-in) and tries them with one tiny call; it never prints them. Over SSH, start the run inside `tmux` so it
 keeps going after you disconnect.
 
-That runs every Claude entry marked `ok` in `models.json` (Haiku 5.5 and Sonnet 5.5 now; Opus 5.5 and
-Fable 5.2 are held back until there is more API credit) on every split, thinking off and on, side by
+That runs every Claude entry marked `ok` in `models.json` (Haiku 5.5 and Sonnet 5.5; Opus 5.5 and
+Fable 5.2 are set up but marked `skip`) on every split, thinking off and on, side by
 side, into `runs/<model>/<split>.<off|on>.r1.jsonl`. It tries one sentence per setting first, is safe to stop
 and restart, and stops once the logged spend passes `--budget-usd` (default 30, counted across all Claude runs so far).
 
