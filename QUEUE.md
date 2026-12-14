@@ -52,6 +52,44 @@ No model loading. `python3 run_queue.py --server anthropic` runs only these and 
 The four Claude models run side by side, since they share no hardware. Local entries can list
 `"thinking": ["off", "on"]` too; the queue then runs both modes for them.
 
+## Unattended local run: download, run, delete (`--fetch`)
+
+```
+python3 run_queue.py --server local --fetch --not-before 03:00
+```
+
+Runs every local model marked `"ok"` without anyone watching. `python3 test_local_queue.py` checks all of this
+offline against a stand-in LM Studio.
+
+- **Start.** Nothing happens before `--not-before`. After that the queue waits until LM Studio's server log
+  (`~/.lmstudio/server-logs`) has not been written for `--idle-minutes` (default 30), so a job that is still
+  sending requests is left alone. Still in use `--max-wait-hours` later (default 12): it gives up and starts
+  nothing. It never unloads a model something else loaded; if one is still loaded it starts next to it and skips
+  any model that would bring the loaded total above `--max-loaded-gb` (default 50).
+- **Download.** A model that is not on disk is fetched through LM Studio
+  (`POST /api/v1/models/download` with the entry's `"repo"`, and `"gguf_quant"` for a GGUF repo), one at a time,
+  and never when it would leave less than `--min-free-gb` (default 40) of disk free. A GGUF that arrives in
+  another quantization is not run.
+- **Delete.** Each download is written to `runs/_downloads.json`. A model is deleted when all its runs are
+  done, when it cannot be loaded, or when the queue finishes, and only if it is in that file: a model that was
+  on disk before is never deleted. `--keep-models` deletes nothing. Stopping the queue (Ctrl-C) deletes nothing.
+- **Order.** First pass, by `"order"`: every model's thinking-off runs. A model with `"one_visit": true` does
+  its thinking-on runs in the same visit and is deleted straight after (the two largest, so they are never on
+  disk at the same time as the kept ones). The others stay on disk for the second pass: thinking on, by
+  `"order_on"`, each deleted when done.
+- **Thinking on** (`"thinking": ["off", "on"]`; `"thinking_splits"` limits the splits). The model is loaded
+  with a 32768 context. One sentence is tried first with each of: reasoning effort `high`, `medium`, `on`,
+  `xhigh` with the JSON schema, then `high`, `medium` with a plain prompt (some builds cannot reason once a
+  schema forces the first token). The first setting that answers all three prompts **with reasoning** is used,
+  and every row logs it (`reasoning_effort`, `no_schema`). If none does, the thinking-on runs are left out for
+  that model and its label goes to `runs/_thinking_skipped.json` (`--retry-thinking` forgets it). Token limits
+  are 8× the thinking-off ones. A call that hits the limit while reasoning is logged with
+  `"error": "max_tokens", "cut_off": true`: no answer, never scored, and not asked again (at temperature 0 it
+  would end the same way; `run.py --retry-cut-off` asks again). Jais-3 gets a second `jais_server.sh` started
+  with `REASONING_EFFORT=high`.
+- **Restart.** Running the same command again continues: finished splits are skipped, a half-finished
+  download is picked up, and what the queue had downloaded is still known from `runs/_downloads.json`.
+
 ## Rules
 
 - **Resume, don't redo.** `run.py` already skips rows that are logged without an error, so rerunning the same

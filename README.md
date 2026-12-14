@@ -45,6 +45,19 @@ this gave only a 1.2× speed-up (142 s → 119 s for 16 calls), with identical o
 
 The run queue is specified in `QUEUE.md`; per-model keys and settings live in `models.json`.
 
+## Run the local models unattended (overnight)
+
+```
+tmux new -s irab
+cd ~/irab-tashkeel-pilot && caffeinate -i python3 run_queue.py --server local --fetch --not-before 03:00
+```
+
+Waits until 03:00 and until LM Studio has answered no request for 30 minutes, then for each model in
+`models.json`: downloads it through LM Studio if it is not on disk, runs thinking off (and thinking on where
+the entry asks for it), and deletes it again. Only models the queue itself downloaded are deleted, and a model
+something else has loaded is never unloaded. Progress is in `runs/queue.log`; Ctrl-C is safe and the same
+command resumes. `python3 run_queue.py --server local --dry-run` shows what is left. Details: `QUEUE.md`.
+
 ## Run the Claude models (API)
 
 Sign in once with Anthropic's `ant` CLI (`ant auth login`; over SSH add `--no-browser`). No API key is needed:

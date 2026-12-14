@@ -309,6 +309,9 @@ def chat_claude(base_url, model, messages, schema, max_tokens, api_key, structur
     return row
 
 
+TIMEOUT = 900  # seconds allowed per local call; main() raises it for thinking-on runs
+
+
 def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, structured=True):
     body = {"model": model, "messages": messages, "temperature": 0, "seed": 0, "max_tokens": max_tokens}
     if structured:
@@ -317,7 +320,7 @@ def chat(base_url, model, messages, schema, name, max_tokens, extra, api_key, st
     req = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"})
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=900) as r:
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
         resp = json.loads(r.read())
     msg = resp["choices"][0]["message"]
     details = (resp.get("usage") or {}).get("completion_tokens_details") or {}
@@ -364,6 +367,8 @@ def main():
     ap.add_argument("--allow-reasoning", action="store_true",
                     help="with --thinking off, do not stop when reasoning tokens appear (models that cannot switch it off)")
     ap.add_argument("--max-tokens-mult", type=float, default=0, help="scale token limits (default 1 off, 8 on)")
+    ap.add_argument("--retry-cut-off", action="store_true",
+                    help="ask again the thinking-on calls that ran out of room in an earlier run (default: leave them)")
     ap.add_argument("--run", type=int, default=1, help="run number, logged (repeat runs go to separate --out files)")
     ap.add_argument("--workers", type=int, default=1, help="sentences in flight at once (match LM Studio's parallel slots)")
     ap.add_argument("--data", default="pilot.jsonl")
@@ -406,16 +411,24 @@ def main():
         effort = a.reasoning_effort or ("none" if a.thinking == "off" else "high")
         extra.setdefault("reasoning_effort", effort)
         meta["reasoning_effort"] = extra.get("reasoning_effort")
+        if a.no_schema:
+            meta["no_schema"] = True
+        if a.thinking == "on":
+            global TIMEOUT
+            TIMEOUT = 2400
     mult = a.max_tokens_mult or (1 if a.thinking == "off" else 8)
     allow_reasoning = a.allow_reasoning or (claude and c_mode == "adaptive")  # a model that cannot switch it off
     lock = threading.Lock()
     stop = threading.Event()
     done = {}  # (id, cond) -> logged row, so a rerun resumes instead of repeating
+    settled = set()  # thinking-on calls that ran out of room: no answer, never scored, not asked again
     if os.path.exists(a.out):
         for l in open(a.out, encoding="utf-8"):
             r = json.loads(l)
             if not r.get("error"):
                 done[(r["id"], r["cond"])] = r
+            elif r.get("cut_off") and not a.retry_cut_off:
+                settled.add((r["id"], r["cond"]))
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     out = open(a.out, "a", encoding="utf-8")
 
@@ -454,6 +467,10 @@ def main():
                 row["prior_thinking"], row["prior_thinking_error"] = "dropped", str(e)[:300]
             if row.get("finish") == "max_tokens":
                 row["error"] = "max_tokens"
+            if not claude and a.thinking == "on" and row.get("finish") == "length":
+                # ran out of room while reasoning. At temperature 0 a second try would end the same way, so the
+                # call is settled as "no answer": never scored as wrong, and not asked again
+                row["error"], row["cut_off"] = "max_tokens", True
             row["parsed"] = parse(row["raw"])
             # Some LM Studio builds (Qwen 3.5/3.6 MLX) open a think block in the template, so the schema-forced
             # answer is filed under reasoning_content with empty content. That is an answer, not reasoning.
@@ -471,10 +488,15 @@ def main():
             stop.set()
             print(f"STOPPED: {a.model} produced reasoning with --thinking off "
                   f"({row.get('reasoning_tokens')} tokens). Fix the setting or pass --allow-reasoning.", flush=True)
-        if not row.get("error"):
-            with lock:
+        with lock:
+            if not row.get("error"):
                 done[(it["id"], cond)] = row
+            elif row.get("cut_off"):
+                settled.add((it["id"], cond))
         return row
+
+    def todo(it, cond):
+        return (it["id"], cond) not in done and (it["id"], cond) not in settled
 
     t_start = time.time()
     progress = [0]
@@ -486,18 +508,25 @@ def main():
         n = len(it["targets"])
         sys_msg = {"role": "system", "content": SYSTEM}
         irab_user = {"role": "user", "content": IRAB_PROMPT % (it["text"], targets)}
-        if "tashkeel" in conds and (it["id"], "tashkeel") not in done:
+        if "tashkeel" in conds and todo(it, "tashkeel"):
             call(it, "tashkeel", [sys_msg, {"role": "user", "content": TASHKEEL_PROMPT % it["text"]}],
                  TASHKEEL_SCHEMA, "tashkeel", 400)
-        if "irab" in conds and (it["id"], "irab") not in done:
+        if "irab" in conds and todo(it, "irab"):
             call(it, "irab", [sys_msg, irab_user], irab_schema(n), "irab", 120 * n)
         if "explain" in conds and (explain_ids is None or it["id"] in explain_ids) \
-                and (it["id"], "explain_tashkeel") not in done:
+                and todo(it, "explain_tashkeel"):
             # turn 1 is the same prompt as the standalone i'rab call; at temperature 0 the answer is the
             # same, so reuse it when we have it instead of paying for it twice. (Claude has no temperature
             # setting: there, reusing the logged turn is what makes the two turns one real conversation.)
-            first = done.get((it["id"], "irab")) or call(it, "irab", [sys_msg, irab_user], irab_schema(n), "irab", 120 * n)
-            if not first.get("error"):
+            first = done.get((it["id"], "irab"))
+            if first is None and (it["id"], "irab") not in settled:
+                first = call(it, "irab", [sys_msg, irab_user], irab_schema(n), "irab", 120 * n)
+            if first is None or first.get("cut_off"):  # no first turn to continue from
+                log(dict(id=it["id"], cond="explain_tashkeel", **meta, error="max_tokens", cut_off=True,
+                         skipped="its i'rab turn ran out of room"))
+                with lock:
+                    settled.add((it["id"], "explain_tashkeel"))
+            elif not first.get("error"):
                 follow = {"role": "user", "content": FOLLOWUP_TASHKEEL}
                 as_text = [sys_msg, irab_user, {"role": "assistant", "content": first["raw"]}, follow]
                 if claude and first.get("content"):

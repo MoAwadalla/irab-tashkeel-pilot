@@ -8,7 +8,9 @@
 #   ./jais_server.sh setup     one-time: make ~/.venvs/mlx-lm and install mlx-lm
 #   ./jais_server.sh 7B        serve IFM/Jais-3-7B-MLX-8bit (0.9B, 3.7B, 7B, 32B, or any model folder)
 #
-# reasoning_effort is fixed to "low" (an empty think block: thinking off). Requests use model "default_model".
+# reasoning_effort is fixed when the server starts: "low" by default (an empty think block: thinking off), or
+# whatever REASONING_EFFORT says (the queue starts a second server at "high" for the thinking-on runs).
+# Requests use model "default_model".
 # It listens on 127.0.0.1 only. With --trust-remote-code a request can name a model to load, so never
 # expose this port beyond the Mac.
 set -euo pipefail
@@ -28,5 +30,6 @@ case "${1:?usage: ./jais_server.sh setup | 0.9B | 3.7B | 7B | 32B | /path/to/mod
 esac
 [ -d "$MODEL" ] || { echo "no model folder: $MODEL" >&2; exit 1; }
 
+EFFORT="${REASONING_EFFORT:-low}"
 exec "$VENV/bin/mlx_lm.server" --model "$MODEL" --trust-remote-code \
-  --chat-template-args '{"reasoning_effort": "low"}' --host 127.0.0.1 --port "$PORT"
+  --chat-template-args "{\"reasoning_effort\": \"$EFFORT\"}" --host 127.0.0.1 --port "$PORT"
