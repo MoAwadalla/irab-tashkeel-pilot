@@ -39,6 +39,7 @@ SPECS = {
     "pub/M-WrongQ-GGUF": dict(key="m-wrongq", gb=8, quant="Q4_K_M"),
     "pub/M-NoLoad-MLX-8bit": dict(key="m-noload-mlx", gb=9, load_fails=True),
     "pub/M-DlFail-MLX-8bit": dict(key="m-dlfail-mlx", gb=9, download="failed"),
+    "pub/M-Blip-GGUF": dict(key="m-blip", gb=8, quant="Q8_0", download="blip"),
     "local/M-Mine": dict(key="m-mine-mlx", gb=11, accepts={"none", "medium"}, thinks={"medium"}),
     "pub/M-NoThink-MLX-8bit": dict(key="m-nothink-mlx", gb=5),
     "local/Their-Model": dict(key="their-model", gb=12.8),
@@ -102,8 +103,13 @@ class LMStudio(JsonHandler):
             if self.path.startswith("/api/v1/models/download/status/"):
                 j = STATE["jobs"][self.path.rsplit("/", 1)[1]]
                 j["polls"] += 1
-                if j["polls"] >= 2 and j["status"] == "downloading":
-                    j["status"] = SPECS[j["repo"]].get("download", "completed")
+                how = SPECS[j["repo"]].get("download", "completed")
+                if how == "blip" and j["status"] in ("downloading", "failed"):  # fails once, then LM Studio's retry finishes
+                    j["status"] = "failed" if j["polls"] == 2 else "completed" if j["polls"] >= 4 else j["status"]
+                    if j["status"] == "completed":
+                        put(j["repo"])
+                elif j["polls"] >= 2 and j["status"] == "downloading":
+                    j["status"] = how
                     if j["status"] == "completed":
                         put(j["repo"])
                 size = int(SPECS[j["repo"]]["gb"] * 1e9)
@@ -241,7 +247,7 @@ def main():
     put("local/Their-Model")
     STATE["loaded"]["their-model"] = 8192  # loaded by something else: never to be unloaded
     env = dict(os.environ, LMSTUDIO=f"http://127.0.0.1:{srv.server_address[1]}", LMSTUDIO_HOME=home,
-               MLX_PORT=str(free_port()), QUEUE_DL_POLL_S="0.05", QUEUE_POLL_S="0.2", QUEUE_TICK_S="0.1",
+               MLX_PORT=str(free_port()), QUEUE_DL_POLL_S="0.05", QUEUE_FAIL_GRACE_S="0.5", QUEUE_POLL_S="0.2", QUEUE_TICK_S="0.1",
                QUEUE_FREE_GB="300", FAKE_MLX_LOG=os.path.join(tmp, "mlx_starts.log"), PYTHON=sys.executable,
                TEST_FILE=os.path.abspath(__file__))
     env.pop("LMSTUDIO_MODELS", None)
@@ -277,6 +283,7 @@ def main():
         entry(9, "m-nothink", "m-nothink-mlx", "pub/M-NoThink-MLX-8bit", 5, one_visit=True, **TH),
         entry(10, "m-big", "m-big-mlx", "pub/M-Big-MLX-8bit", 45),
         entry(11, "m-nodisk", "m-nodisk-mlx", "pub/M-NoDisk-MLX-8bit", 30),
+        entry(12, "m-blip", "m-blip", "pub/M-Blip-GGUF", 8, **Q8),
     ])
     runs = os.path.join(q, "runs")
 
@@ -327,8 +334,11 @@ def main():
     ok(STATE["downloads"].count(("pub/M-WrongQ-GGUF", "Q8_0")) == 1, "m-wrongq: not downloaded again in the same start")
     ok(has(logtxt, "m-noload", "error", "load failed") and has(logtxt, "m-noload", "delete", "could not be loaded")
        and not os.path.exists(f"{STATE['root']}/pub/M-NoLoad-MLX-8bit"), "m-noload: load failure is logged, model deleted")
-    ok(has(logtxt, "m-dlfail", "error", "download failed") and not os.path.exists(f"{STATE['root']}/pub/M-DlFail-MLX-8bit"),
-       "m-dlfail: failed download logged, leftovers deleted, queue went on")
+    ok(has(logtxt, "m-dlfail", "error", "download failed") and has(logtxt, "m-dlfail", "keep", "never finished")
+       and os.path.exists(f"{STATE['root']}/pub/M-DlFail-MLX-8bit") and not has(logtxt, "m-dlfail", "delete"),
+       "m-dlfail: failed download logged and its folder left alone (LM Studio may still be writing), queue went on")
+    ok(has(logtxt, "m-blip", "download", "LM Studio reports a failure") and len(good(f"{runs}/m-blip/pilot.off.r1.jsonl")) == P
+       and has(logtxt, "m-blip", "delete", "all its runs are done"), "m-blip: a failure LM Studio recovers from is waited out")
     # a model that was already on disk: run, never deleted
     done("m-mine", on=P)
     ok({r["reasoning_effort"] for r in rows(f"{runs}/m-mine/pilot.on.r1.jsonl")} == {"medium"}
@@ -359,8 +369,9 @@ def main():
     ok("their-model" in STATE["loaded"] and "their-model" not in STATE["unloads"] and on_disk("local/Their-Model"),
        "the model something else loaded is still loaded and on disk")
     left = sorted(f"{a}/{b}" for a in os.listdir(STATE["root"]) for b in os.listdir(os.path.join(STATE["root"], a)))
-    ok(left == ["local/M-Mine", "local/Their-Model"], f"models folder is as it was before ({left})")
-    ok(json.load(open(f"{runs}/_downloads.json")) == {}, "the list of the queue's downloads is empty again")
+    ok(left == ["local/M-Mine", "local/Their-Model", "pub/M-DlFail-MLX-8bit"],
+       f"models folder is as it was before, plus the unfinished download ({left})")
+    ok(list(json.load(open(f"{runs}/_downloads.json"))) == ["m-dlfail"], "only the unfinished download is still listed")
     ok(STATE["most"] == 1 and list(STATE["loaded"]) == ["their-model"], "one model of the queue's loaded at a time, none left")
     ok([c for k, c in STATE["loads"] if k == "m-once-mlx"] == [8192, 32768]
        and [c for k, c in STATE["loads"] if k == "m-plain"] == [8192], "context 8192 for off, 32768 for on")

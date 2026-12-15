@@ -339,6 +339,10 @@ DOWN = threading.Event()  # LM Studio stopped answering: the local runs stop, an
 OPTS = {"fetch": False, "keep": False, "min_free": 40.0, "max_loaded": 50.0}
 DL_POLL_S = float(os.environ.get("QUEUE_DL_POLL_S", "30"))
 STALL_S = float(os.environ.get("QUEUE_STALL_S", "1500"))
+# LM Studio reports "failed" while it retries a file, and may then finish the download. So "failed" is final
+# only after this long without recovering, and a download that did not finish is never deleted by the queue:
+# LM Studio may still be writing into its folder.
+FAIL_GRACE_S = float(os.environ.get("QUEUE_FAIL_GRACE_S", "1800"))
 
 
 def lm_models():
@@ -461,16 +465,24 @@ def fetch(m):
         man[label] = {"repo": repo, "dirs": [repo], "complete": False, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
         manifest(man)
     seen, moved, told, total, speed = 0, time.time(), time.time(), 0, 0
-    while status in ("downloading", "paused") and job:
+    failed_at = None
+    while job and (status in ("downloading", "paused")
+                   or (status == "failed" and time.time() - (failed_at or time.time()) < FAIL_GRACE_S)):
         if STOP.is_set():
             return None
         time.sleep(DL_POLL_S)
         st = api(f"/api/v1/models/download/status/{job}")
         status = st.get("status") or status
+        if status == "failed" and failed_at is None:
+            failed_at = time.time()
+            log(label, "-", "download", round(time.time() - t), note="LM Studio reports a failure: waiting up to "
+                f"{FAIL_GRACE_S / 60:.0f} min in case its retry finishes the download")
+        elif status != "failed":
+            failed_at = None
         total, speed = st.get("total_size_bytes") or total, st.get("bytes_per_second") or 0
         if (st.get("downloaded_bytes") or 0) > seen:
             seen, moved = st["downloaded_bytes"], time.time()
-        if time.time() - moved > STALL_S:
+        if time.time() - moved > STALL_S and status != "failed":
             status = "stalled"
         elif time.time() - told > 600:
             told = time.time()
@@ -504,10 +516,10 @@ def fetch(m):
         man[label] = e
         manifest(man)
     if not finished:
-        log(label, "-", "error", round(time.time() - t), note=f"download {status}: {repo}")
-        if status == "failed":
+        log(label, "-", "error", round(time.time() - t), note=f"download {status}: {repo}. Its folder is left "
+            "as it is (LM Studio may still be writing to it); check the download in LM Studio")
+        if status in ("failed", "stalled"):
             UNUSABLE.add(label)
-            remove(m, "its download failed")
         return None
     got = ident(m)
     quant = ((lm_models().get(got) or {}).get("quantization") or {}).get("name") if got else None
@@ -529,6 +541,11 @@ def remove(m, why):
     man = manifest()
     e = man.get(m["label"])
     if not e or not OPTS["fetch"] or OPTS["keep"] or STOP.is_set():
+        return
+    if not e.get("complete"):  # LM Studio may still be downloading into it: deleting would corrupt the files
+        log(m["label"], "-", "keep", note=f"not deleted ({why}): its download never finished, so LM Studio may still "
+                                          f"be writing to {', '.join(e.get('dirs', []))}. Cancel it in LM Studio, then "
+                                          "delete the folder by hand")
         return
     root, gone = os.path.realpath(MODELS_ROOT), []
     for d in e.get("dirs", []):
