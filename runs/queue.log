@@ -125,3 +125,214 @@
 2026-12-13 20:00:12	claude-haiku-5-5	quran_v1.on	done	492	600	0	$0.60 spent on this model so far
 2026-12-13 20:00:12	-	-	cost				Claude spend logged so far: $8.26
 2026-12-13 20:00:12	-	-	queue				finished
+2026-12-14 13:08:19	-	-	queue				13 models
+2026-12-14 13:08:21	jais-3-32b	-	download				IFM/Jais-3-32B-MLX-8bit, 37 GB: downloading
+2026-12-14 13:08:43	-	-	queue				13 models
+2026-12-14 13:08:43	-	-	wait				LM Studio is in use: last request 0 min ago
+2026-12-14 13:08:45	-	-	stopped				queue interrupted
+2026-12-14 13:18:21	jais-3-32b	-	download	601			18.1 of 37.0 GB, 13 MB/s
+2026-12-14 13:28:21	jais-3-32b	-	download	1202			23.8 of 37.0 GB, 9 MB/s
+2026-12-14 13:38:21	jais-3-32b	-	download	1802			33.1 of 37.0 GB, 6 MB/s
+2026-12-14 13:48:21	jais-3-32b	-	download	2402			36.5 of 37.0 GB, 2 MB/s
+2026-12-14 13:51:51	jais-3-32b	-	download	2612			done: IFM/Jais-3-32B-MLX-8bit
+2026-12-14 13:51:54	jais-3-32b	-	load	2			mlx_lm.server, reasoning effort low
+2026-12-14 13:51:54	jais-3-32b	classical	start		0		
+2026-12-14 14:10:37	jais-3-32b	classical	done	1124	114	0	
+2026-12-14 14:10:38	jais-3-32b	-	unload				server stopped
+2026-12-14 14:10:40	gemma-4-e4b	-	download				lmstudio-community/gemma-4-E4B-it-MLX-8bit, 9 GB: downloading
+2026-12-14 14:15:40	gemma-4-e4b	-	download	302			done: lmstudio-community/gemma-4-E4B-it-MLX-8bit
+2026-12-14 14:15:45	gemma-4-e4b	-	load	5			
+2026-12-14 14:15:45	gemma-4-e4b	classical	start		0		
+2026-12-14 14:16:56	gemma-4-e4b	classical	done	71	114	0	
+2026-12-14 14:16:56	gemma-4-e4b	-	unload				
+2026-12-14 14:16:58	jais-3-7b	-	download				IFM/Jais-3-7B-MLX-8bit, 9.6 GB: downloading
+2026-12-14 14:26:58	jais-3-7b	-	download	602			6.8 of 9.6 GB, 2 MB/s
+2026-12-14 14:36:58	jais-3-7b	-	download	1202			7.9 of 9.6 GB, 2 MB/s
+2026-12-14 14:46:58	jais-3-7b	-	download	1802			8.8 of 9.6 GB, 3 MB/s
+2026-12-14 14:49:28	jais-3-7b	-	download	1952			done: IFM/Jais-3-7B-MLX-8bit
+2026-12-14 14:49:31	jais-3-7b	-	load	2			mlx_lm.server, reasoning effort low
+2026-12-14 14:49:31	jais-3-7b	classical	start		0		
+2026-12-14 14:55:46	jais-3-7b	classical	done	376	114	0	
+2026-12-14 14:55:47	jais-3-7b	-	unload				server stopped
+2026-12-14 14:55:48	jais-3-3.7b	-	download				IFM/Jais-3-3.7B-MLX-8bit, 5.4 GB: downloading
+2026-12-14 14:58:18	jais-3-3.7b	-	download	151			done: IFM/Jais-3-3.7B-MLX-8bit
+2026-12-14 14:58:20	jais-3-3.7b	-	load	2			mlx_lm.server, reasoning effort low
+2026-12-14 14:58:20	jais-3-3.7b	classical	start		0		
+2026-12-14 15:05:08	jais-3-3.7b	classical	done	408	114	0	
+2026-12-14 15:05:08	jais-3-3.7b	-	unload				server stopped
+2026-12-14 15:05:09	jais-3-0.9b	-	download				IFM/Jais-3-0.9B-MLX-8bit, 1.2 GB: downloading
+2026-12-14 15:05:39	jais-3-0.9b	-	download	32			done: IFM/Jais-3-0.9B-MLX-8bit
+2026-12-14 15:05:41	jais-3-0.9b	-	load	2			mlx_lm.server, reasoning effort low
+2026-12-14 15:05:41	jais-3-0.9b	classical	start		0		
+2026-12-14 15:06:54	jais-3-0.9b	classical	done	73	114	0	
+2026-12-14 15:06:54	jais-3-0.9b	-	unload				server stopped
+2026-12-14 15:06:55	qwen3.5-4b	-	download				lmstudio-community/Qwen3.5-4B-MLX-8bit, 5.2 GB: downloading
+2026-12-14 15:09:25	qwen3.5-4b	-	download	151			done: lmstudio-community/Qwen3.5-4B-MLX-8bit
+2026-12-14 15:09:29	qwen3.5-4b	-	load	4			
+2026-12-14 15:09:29	qwen3.5-4b	classical	start		0		
+2026-12-14 15:10:34	qwen3.5-4b	classical	done	65	114	0	
+2026-12-14 15:10:34	qwen3.5-4b	-	unload				
+2026-12-14 15:10:35	gemma-4-26b-a4b	-	download				lmstudio-community/gemma-4-26B-A4B-it-MLX-8bit, 28 GB: downloading
+2026-12-14 15:20:35	gemma-4-26b-a4b	-	download	601			19.0 of 28.0 GB, 5 MB/s
+2026-12-14 15:30:35	gemma-4-26b-a4b	-	download	1201			22.9 of 28.0 GB, 6 MB/s
+2026-12-14 15:40:36	gemma-4-26b-a4b	-	download	1801			26.5 of 28.0 GB, 2 MB/s
+2026-12-14 15:45:36	gemma-4-26b-a4b	-	download	2101			done: lmstudio-community/gemma-4-26B-A4B-it-MLX-8bit
+2026-12-14 15:45:44	gemma-4-26b-a4b	-	load	9			
+2026-12-14 15:45:44	gemma-4-26b-a4b	classical	start		0		
+2026-12-14 15:47:39	gemma-4-26b-a4b	classical	done	115	114	0	
+2026-12-14 15:47:40	gemma-4-26b-a4b	-	unload				
+2026-12-14 15:47:41	fanar-2-27b	-	download				mradermacher/Fanar-2-27B-Instruct-GGUF, 28.7 GB: downloading
+2026-12-14 15:54:41	fanar-2-27b	-	error	422			download failed: mradermacher/Fanar-2-27B-Instruct-GGUF
+2026-12-14 15:54:41	fanar-2-27b	-	delete				mradermacher/Fanar-2-27B-Instruct-GGUF (its download failed)
+2026-12-14 15:54:43	allam-7b	-	download				bartowski/ALLaM-AI_ALLaM-7B-Instruct-preview-GGUF, 7.4 GB: downloading
+2026-12-14 16:00:13	allam-7b	-	download	331			done: bartowski/ALLaM-AI_ALLaM-7B-Instruct-preview-GGUF
+2026-12-14 16:00:14	allam-7b	-	load	1			
+2026-12-14 16:00:14	allam-7b	classical	start		0		
+2026-12-14 16:01:48	allam-7b	classical	done	94	114	0	
+2026-12-14 16:01:48	allam-7b	-	unload				
+2026-12-14 16:01:48	allam-7b	-	delete				bartowski/ALLaM-AI_ALLaM-7B-Instruct-preview-GGUF (all its runs are done)
+2026-12-14 16:01:49	gemma-4-31b	-	download				lmstudio-community/gemma-4-31B-it-MLX-8bit, 33.8 GB: downloading
+2026-12-14 16:07:49	gemma-4-31b	-	error	361			download failed: lmstudio-community/gemma-4-31B-it-MLX-8bit
+2026-12-14 16:07:49	gemma-4-31b	-	delete				lmstudio-community/gemma-4-31B-it-MLX-8bit (its download failed)
+2026-12-14 16:07:51	jais-3-mova-36b-a4b	-	download				IFM/Jais-3-MoVA-36B-A4B-MLX-8bit, 39.8 GB: downloading
+2026-12-14 16:17:51	jais-3-mova-36b-a4b	-	download	601			9.2 of 39.8 GB, 12 MB/s
+2026-12-14 16:27:51	jais-3-mova-36b-a4b	-	download	1202			21.7 of 39.8 GB, 47 MB/s
+2026-12-14 16:37:51	jais-3-mova-36b-a4b	-	download	1802			37.9 of 39.8 GB, 3 MB/s
+2026-12-14 16:47:51	jais-3-mova-36b-a4b	-	download	2402			39.1 of 39.8 GB, 2 MB/s
+2026-12-14 16:56:21	jais-3-mova-36b-a4b	-	download	2912			done: IFM/Jais-3-MoVA-36B-A4B-MLX-8bit
+2026-12-14 16:56:24	jais-3-mova-36b-a4b	-	load	2			mlx_lm.server, reasoning effort low
+2026-12-14 16:56:24	jais-3-mova-36b-a4b	quran_v1	start		0		
+2026-12-14 17:18:35	jais-3-mova-36b-a4b	quran_v1	done	1331	600	0	
+2026-12-14 17:18:35	jais-3-mova-36b-a4b	pilot	start		0		
+2026-12-14 17:21:57	jais-3-mova-36b-a4b	pilot	done	202	120	0	
+2026-12-14 17:21:57	jais-3-mova-36b-a4b	classical	start		0		
+2026-12-14 17:26:27	jais-3-mova-36b-a4b	classical	done	271	114	0	
+2026-12-14 17:26:28	jais-3-mova-36b-a4b	-	unload				server stopped
+2026-12-14 17:26:30	jais-3-mova-36b-a4b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-14 17:27:46	jais-3-mova-36b-a4b	pilot.on	preflight				ok: thinking on works with reasoning effort high
+2026-12-14 17:27:46	jais-3-mova-36b-a4b	pilot.on	start		0		
+2026-12-14 18:07:31	-	-	stopped				queue interrupted
+2026-12-14 18:07:31	jais-3-mova-36b-a4b	-	unload				server stopped
+2026-12-14 18:08:52	-	-	queue				13 models
+2026-12-14 18:08:54	jais-3-32b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-14 18:12:32	jais-3-32b	pilot.on	preflight				ok: thinking on works with reasoning effort high
+2026-12-14 18:12:32	jais-3-32b	pilot.on	start		0		
+2026-12-15 07:29:27	-	-	queue				13 models
+2026-12-15 07:29:29	-	-	stopped				queue interrupted
+2026-12-15 07:29:29	jais-3-32b	-	unload				server stopped
+2026-12-15 07:30:05	-	-	queue				13 models
+2026-12-15 07:30:08	jais-3-32b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-15 07:30:08	jais-3-32b	pilot.on	start		93		
+2026-12-15 08:27:07	jais-3-32b	pilot.on	done	3419	112	0	8 calls ran out of room while thinking: no answer, not scored
+2026-12-15 08:27:07	jais-3-32b	classical.on	start		0		
+2026-12-15 17:30:34	jais-3-32b	classical.on	done	32607	85	0	29 calls ran out of room while thinking: no answer, not scored
+2026-12-15 17:30:34	jais-3-32b	-	unload				server stopped
+2026-12-15 17:30:34	jais-3-32b	-	delete				IFM/Jais-3-32B-MLX-8bit (all its runs are done)
+2026-12-15 17:30:41	gemma-4-e4b	-	load	7			context 32768
+2026-12-15 17:30:47	gemma-4-e4b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-15 17:30:51	gemma-4-e4b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-15 17:30:51	gemma-4-e4b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-15 17:30:55	gemma-4-e4b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-15 17:31:00	gemma-4-e4b	pilot.on	preflight				reasoning effort high, plain prompt (no JSON schema): answered, but with no reasoning
+2026-12-15 17:31:05	gemma-4-e4b	pilot.on	preflight				reasoning effort medium, plain prompt (no JSON schema): answered, but with no reasoning
+2026-12-15 17:31:05	gemma-4-e4b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:31:06	gemma-4-e4b	-	unload				
+2026-12-15 17:31:06	gemma-4-e4b	-	delete				lmstudio-community/gemma-4-E4B-it-MLX-8bit (all its runs are done)
+2026-12-15 17:31:08	jais-3-7b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-15 17:35:01	jais-3-7b	pilot.on	preflight				reasoning effort high: failed: max_tokens
+2026-12-15 17:35:01	jais-3-7b	-	unload				server stopped
+2026-12-15 17:35:03	jais-3-7b	-	load	2			mlx_lm.server, reasoning effort medium
+2026-12-15 17:38:41	jais-3-7b	pilot.on	preflight				reasoning effort medium: failed: max_tokens
+2026-12-15 17:38:42	jais-3-7b	-	unload				server stopped
+2026-12-15 17:38:42	jais-3-7b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:38:42	jais-3-7b	-	delete				IFM/Jais-3-7B-MLX-8bit (all its runs are done)
+2026-12-15 17:38:44	jais-3-3.7b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-15 17:41:27	jais-3-3.7b	pilot.on	preflight				reasoning effort high: failed: max_tokens
+2026-12-15 17:41:27	jais-3-3.7b	-	unload				server stopped
+2026-12-15 17:41:29	jais-3-3.7b	-	load	2			mlx_lm.server, reasoning effort medium
+2026-12-15 17:43:46	jais-3-3.7b	pilot.on	preflight				reasoning effort medium: failed: max_tokens
+2026-12-15 17:43:46	jais-3-3.7b	-	unload				server stopped
+2026-12-15 17:43:46	jais-3-3.7b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:43:46	jais-3-3.7b	-	delete				IFM/Jais-3-3.7B-MLX-8bit (all its runs are done)
+2026-12-15 17:43:48	jais-3-0.9b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-15 17:44:44	jais-3-0.9b	pilot.on	preflight				reasoning effort high: failed: max_tokens
+2026-12-15 17:44:44	jais-3-0.9b	-	unload				server stopped
+2026-12-15 17:44:46	jais-3-0.9b	-	load	2			mlx_lm.server, reasoning effort medium
+2026-12-15 17:45:32	jais-3-0.9b	pilot.on	preflight				reasoning effort medium: failed: max_tokens
+2026-12-15 17:45:32	jais-3-0.9b	-	unload				server stopped
+2026-12-15 17:45:32	jais-3-0.9b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:45:32	jais-3-0.9b	-	delete				IFM/Jais-3-0.9B-MLX-8bit (all its runs are done)
+2026-12-15 17:45:36	qwen3.5-4b	-	load	4			context 32768
+2026-12-15 17:45:40	qwen3.5-4b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-15 17:45:43	qwen3.5-4b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-15 17:45:43	qwen3.5-4b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-15 17:45:47	qwen3.5-4b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-15 17:47:36	qwen3.5-4b	pilot.on	preflight				reasoning effort high, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 17:49:25	qwen3.5-4b	pilot.on	preflight				reasoning effort medium, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 17:49:25	qwen3.5-4b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:49:25	qwen3.5-4b	-	unload				
+2026-12-15 17:49:25	qwen3.5-4b	-	delete				lmstudio-community/Qwen3.5-4B-MLX-8bit (all its runs are done)
+2026-12-15 17:49:34	gemma-4-26b-a4b	-	load	9			context 32768
+2026-12-15 17:49:39	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-15 17:49:43	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-15 17:49:43	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-15 17:49:47	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-15 17:51:32	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort high, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 17:52:58	gemma-4-26b-a4b	pilot.on	preflight				reasoning effort medium, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 17:52:58	gemma-4-26b-a4b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 17:52:58	gemma-4-26b-a4b	-	unload				
+2026-12-15 17:52:58	gemma-4-26b-a4b	-	delete				lmstudio-community/gemma-4-26B-A4B-it-MLX-8bit (all its runs are done)
+2026-12-15 17:53:08	fanar-2-27b	-	load	9			
+2026-12-15 17:53:08	fanar-2-27b	classical	start		0		
+2026-12-15 18:00:30	fanar-2-27b	classical	done	443	114	0	
+2026-12-15 18:00:31	fanar-2-27b	-	unload				
+2026-12-15 18:00:32	gemma-4-31b	-	download				lmstudio-community/gemma-4-31B-it-MLX-8bit, 33.8 GB: downloading
+2026-12-15 18:10:32	gemma-4-31b	-	download	601			27.3 of 33.8 GB, 46 MB/s
+2026-12-15 18:13:02	gemma-4-31b	-	download	751			done: lmstudio-community/gemma-4-31B-it-MLX-8bit
+2026-12-15 18:13:10	gemma-4-31b	-	load	8			
+2026-12-15 18:13:10	gemma-4-31b	quran_v1	start		0		
+2026-12-15 18:46:34	gemma-4-31b	quran_v1	done	2004	600	0	
+2026-12-15 18:46:34	gemma-4-31b	pilot	start		0		
+2026-12-15 18:52:05	gemma-4-31b	pilot	done	331	120	0	
+2026-12-15 18:52:05	gemma-4-31b	classical	start		0		
+2026-12-15 18:59:30	gemma-4-31b	classical	done	445	114	0	
+2026-12-15 18:59:31	gemma-4-31b	-	unload				
+2026-12-15 18:59:41	gemma-4-31b	-	load	11			context 32768
+2026-12-15 19:00:05	gemma-4-31b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-15 19:00:27	gemma-4-31b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-15 19:00:27	gemma-4-31b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-15 19:00:49	gemma-4-31b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-15 19:01:19	gemma-4-31b	pilot.on	preflight				reasoning effort high, plain prompt (no JSON schema): answered, but with no reasoning
+2026-12-15 19:01:50	gemma-4-31b	pilot.on	preflight				reasoning effort medium, plain prompt (no JSON schema): answered, but with no reasoning
+2026-12-15 19:01:50	gemma-4-31b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 19:01:50	gemma-4-31b	-	unload				
+2026-12-15 19:01:50	gemma-4-31b	-	delete				lmstudio-community/gemma-4-31B-it-MLX-8bit (all its runs are done)
+2026-12-15 19:01:53	jais-3-mova-36b-a4b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-15 19:01:53	jais-3-mova-36b-a4b	pilot.on	start		46		
+2026-12-15 19:44:06	jais-3-mova-36b-a4b	pilot.on	done	2533	96	0	24 calls ran out of room while thinking: no answer, not scored
+2026-12-15 19:44:06	jais-3-mova-36b-a4b	classical.on	start		0		
+2026-12-15 22:01:48	jais-3-mova-36b-a4b	classical.on	done	8262	49	0	65 calls ran out of room while thinking: no answer, not scored
+2026-12-15 22:01:48	jais-3-mova-36b-a4b	-	unload				server stopped
+2026-12-15 22:01:48	jais-3-mova-36b-a4b	-	delete				IFM/Jais-3-MoVA-36B-A4B-MLX-8bit (all its runs are done)
+2026-12-15 22:01:49	qwen4-35b-a3b	-	download				lmstudio-community/Qwen4-35B-A3B-MLX-6bit, 46 GB: downloading
+2026-12-15 22:11:49	qwen4-35b-a3b	-	download	601			24.9 of 46.0 GB, 42 MB/s
+2026-12-15 22:20:19	qwen4-35b-a3b	-	download	1111			done: lmstudio-community/Qwen4-35B-A3B-MLX-6bit
+2026-12-15 22:20:20	qwen4-35b-a3b	-	error	0			load failed: {
+  "error": {
+    "type": "model_load_failed",
+    "message": "Failed to load LLM 'qwen4-35b-a3b-mlx': Error: Model loading was stopped due to insufficient system resources. Continuing to load the mo
+2026-12-15 22:20:20	qwen4-35b-a3b	-	delete				lmstudio-community/Qwen4-35B-A3B-MLX-6bit (it could not be loaded)
+2026-12-15 22:20:21	qwen3.8-27b	-	download				lmstudio-community/Qwen3.8-27B-MLX-8bit, 29.5 GB: downloading
+2026-12-15 22:30:21	qwen3.8-27b	-	download	601			26.2 of 29.5 GB, 30 MB/s
+2026-12-15 22:31:51	qwen3.8-27b	-	download	691			done: lmstudio-community/Qwen3.8-27B-MLX-8bit
+2026-12-15 22:31:56	qwen3.8-27b	-	load	5			context 32768
+2026-12-15 22:32:16	qwen3.8-27b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-15 22:32:34	qwen3.8-27b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-15 22:32:34	qwen3.8-27b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-15 22:32:52	qwen3.8-27b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-15 22:42:41	qwen3.8-27b	pilot.on	preflight				reasoning effort high, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 22:50:55	qwen3.8-27b	pilot.on	preflight				reasoning effort medium, plain prompt (no JSON schema): failed: max_tokens
+2026-12-15 22:50:55	qwen3.8-27b	-	preflight				FAILED: thinking on skipped for this model (no setting gave an answer with reasoning)
+2026-12-15 22:50:55	qwen3.8-27b	-	unload				
+2026-12-15 22:50:55	qwen3.8-27b	-	delete				lmstudio-community/Qwen3.8-27B-MLX-8bit (all its runs are done)
+2026-12-15 22:50:55	-	-	queue				finished

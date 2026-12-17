@@ -479,6 +479,17 @@ def main():
                 row["raw"], row["parsed"], row["answer_in_reasoning"] = rsn, parse(rsn), True
             if row["parsed"] is None and cond in TASHKEEL_CONDS and plain_tashkeel(row["raw"]) is not None:
                 row["parsed"], row["answer_plain_text"] = plain_tashkeel(row["raw"]), True
+            if (not claude and a.thinking == "on" and not row.get("error") and row["parsed"] is None
+                    and not (row.get("raw") or "").strip()):
+                # Stopped without leaving an answer outside its reasoning. If the reasoning ends with the answer
+                # (a JSON object with our keys), that is the answer; otherwise the call gave none, and like a
+                # cut-off call it is settled: not scored, not asked again (temperature 0 would repeat it)
+                tail = parse((row.get("reasoning") or "")[-3000:])
+                if tail is not None:  # the answer becomes the turn's text, so an explain turn can continue from it
+                    row["parsed"], row["answer_from_reasoning_tail"] = tail, True
+                    row["raw"] = json.dumps(tail, ensure_ascii=False)
+                else:
+                    row["error"], row["cut_off"], row["no_answer"] = "no_answer", True, True
         except Exception as e:  # logged, never fatal
             row["error"] = repr(e)
         log(row)

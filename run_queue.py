@@ -118,7 +118,7 @@ def modes(m):
 
 def splits_for(m, mode):
     """Splits to run in one thinking mode. "thinking_splits" limits the thinking-on runs when present."""
-    return m.get("thinking_splits", m.get("splits", [])) if mode == "on" else m.get("splits", [])
+    return m.get("thinking_splits", m.get("splits", [])) if mode in ("on", "off-plain") else m.get("splits", [])
 
 
 def work_left(m, mode=None):
@@ -140,7 +140,8 @@ def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off=""
               no_schema=False):
     out = out or out_path(m, split, mode)
     cmd = [sys.executable, os.path.join(HERE, "run.py"), "--model", model_arg, "--label", m["label"],
-           "--quant", m.get("quant", ""), "--thinking", mode, "--data", os.path.join(HERE, split + ".jsonl"),
+           "--quant", m.get("quant", ""), "--thinking", "on" if mode == "on" else "off",
+           "--data", os.path.join(HERE, split + ".jsonl"),
            "--out", out, "--conditions", "tashkeel,irab,explain", "--workers", str(m.get("workers", 4))]
     if base_url:
         cmd += ["--base-url", base_url]
@@ -150,13 +151,13 @@ def run_split(m, split, base_url, model_arg, mode="off", ids=None, claude_off=""
             cmd += ["--claude-off", claude_off]
     if effort:
         cmd += ["--reasoning-effort", effort]
-    elif m.get("reasoning_effort") and mode == "off":  # the entry's value is its thinking-off setting
+    elif m.get("reasoning_effort") and mode != "on":  # the entry's value is its thinking-off setting
         cmd += ["--reasoning-effort", m["reasoning_effort"]]
     if mode == "on" and m.get("on_mult"):  # room to reason before the answer (run.py's own default is 8)
         cmd += ["--max-tokens-mult", str(m["on_mult"])]
     if m.get("allow_reasoning"):
         cmd.append("--allow-reasoning")
-    if m.get("no_schema") or no_schema:
+    if m.get("no_schema") or no_schema or mode == "off-plain":  # off-plain: thinking off, same plain prompt as on
         cmd.append("--no-schema")
     if ids:
         cmd += ["--ids", ",".join(ids)]
@@ -215,7 +216,7 @@ def do_splits(m, base_url, model_arg, mode="off", claude_off="", budget=None, ef
                 n_cut = cut_rows(out, ids)
                 log(m["label"], name, "done", secs, good, 0,
                     f"${usd(m):.2f} spent on this model so far" if m.get("server") == "anthropic" else
-                    f"{n_cut} calls ran out of room while thinking: no answer, not scored" if n_cut else "")
+                    f"{n_cut} calls ran out of room or gave no answer while thinking: not scored" if n_cut else "")
                 break
             log(m["label"], name, "error", secs, good, errs, f"run.py exit {code}")
     return True
@@ -573,9 +574,9 @@ def skip_thinking(m, why):
 
 
 def engaged(path):
-    """Did any answer in this file come with real reasoning?"""
+    """Did the model really reason in this file? Answers and calls that ran out of room both count."""
     return any(((r.get("reasoning") or "").strip() or (r.get("reasoning_tokens") or 0) > 0)
-               and not r.get("answer_in_reasoning") for r in rows_of(path) if not r.get("error"))
+               and not r.get("answer_in_reasoning") for r in rows_of(path) if not r.get("error") or r.get("cut_off"))
 
 
 def on_setting_used(m):
@@ -588,8 +589,9 @@ def on_setting_used(m):
 
 
 def pick_on(m, base_url, model_arg, tries=None):
-    """Thinking on for a local model. One sentence is tried per candidate setting (into runs/_preflight/); the
-    first one that answers all three prompts with real reasoning is used for the run. None = nothing worked."""
+    """Thinking on for a local model. One sentence is tried per candidate setting (into runs/_preflight/). The
+    first setting where the model really reasons, answers at least one of the three prompts, and settles the rest
+    (an answer, or reasoning that ran out of room) is used for the run. None = nothing worked."""
     used = on_setting_used(m)
     if used and (tries is None or used in tries):
         return used
@@ -605,13 +607,18 @@ def pick_on(m, base_url, model_arg, tries=None):
         if os.path.exists(out):
             os.replace(out, out + ".old")  # keep nothing stale in the way; no deleting needed
         run_split(m, split, base_url, model_arg, "on", ids=first, effort=effort, out=out, no_schema=plain)
-        answered = progress(out, first)[0] == len(CONDS)
+        n_good, _, settled = progress(out, first)
+        n_cut = cut_rows(out, first)
         how = f"reasoning effort {effort}" + (", plain prompt (no JSON schema)" if plain and not m.get("no_schema") else "")
-        if answered and engaged(out):
-            log(m["label"], name, "preflight", note="ok: thinking on works with " + how)
+        reasoned = engaged(out)
+        if settled and n_good and reasoned:
+            log(m["label"], name, "preflight", note=f"ok: thinking on works with {how} ({n_good} of {len(CONDS)} "
+                                                    f"answered, {n_cut} ran out of room)")
             return effort, plain
         log(m["label"], name, "preflight", note=how + ": " + (
-            "answered, but with no reasoning" if answered else "failed: " + (last_error(out) or "no answer")[:160]))
+            "answered, but with no reasoning" if settled and n_good else
+            f"reasoned, but all {len(CONDS)} calls ran out of room" if settled and reasoned else
+            "failed: " + (last_error(out) or "no answer")[:160]))
     return None
 
 
@@ -683,13 +690,14 @@ def run_lmstudio(m, mode_list, key):
         if STOP.is_set():
             break
         t = time.time()
-        ctx = 32768 if mode == "on" else 8192  # thinking needs room
+        ctx = 65536 if mode == "on" else 8192  # thinking needs room: up to 24x the token limits, 4 at a time
         r = api("/api/v1/models/load", {"model": key, "context_length": ctx, "parallel": 4}, timeout=900)
         if not r.get("instance_id"):
             log(m["label"], "-", "error", round(time.time() - t), note="load failed: " + str(r.get("body", r))[:200])
             return "load_failed"
         current["instance"] = r["instance_id"]
-        log(m["label"], "-", "load", round(time.time() - t), note=f"context {ctx}" if mode == "on" else "")
+        log(m["label"], "-", "load", round(time.time() - t),
+            note=f"context {ctx}" if mode == "on" else "plain prompt, thinking off" if mode == "off-plain" else "")
         try:
             if mode == "on":
                 picked = pick_on(m, LMSTUDIO + "/v1", key)
@@ -698,8 +706,8 @@ def run_lmstudio(m, mode_list, key):
                         skip_thinking(m, "no setting gave an answer with reasoning")
                     continue
                 do_splits(m, LMSTUDIO + "/v1", key, mode, effort=picked[0], no_schema=picked[1])
-            elif not do_splits(m, LMSTUDIO + "/v1", key, mode):
-                break
+            else:  # a guard stop in one mode is logged by do_splits; the other modes still run
+                do_splits(m, LMSTUDIO + "/v1", key, mode)
         finally:
             api("/api/v1/models/unload", {"instance_id": current["instance"]})
             log(m["label"], "-", "unload")
@@ -741,7 +749,7 @@ def run_mlx(m, mode_list, key):
         log(m["label"], "-", "warn", note="LM Studio has models loaded, sharing memory: " + ", ".join(k for k, _ in others))
     url = f"http://127.0.0.1:{MLX_PORT}/v1"
     for mode in mode_list:
-        if mode == "off":
+        if mode != "on":
             efforts = [m.get("reasoning_effort", "low")]
         else:
             used = on_setting_used(m)

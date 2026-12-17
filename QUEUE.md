@@ -78,15 +78,20 @@ offline against a stand-in LM Studio.
   disk at the same time as the kept ones). The others stay on disk for the second pass: thinking on, by
   `"order_on"`, each deleted when done.
 - **Thinking on** (`"thinking": ["off", "on"]`; `"thinking_splits"` limits the splits). The model is loaded
-  with a 32768 context. One sentence is tried first with each of: reasoning effort `high`, `medium`, `on`,
-  `xhigh` with the JSON schema, then `high`, `medium` with a plain prompt (some builds cannot reason once a
-  schema forces the first token). The first setting that answers all three prompts **with reasoning** is used,
-  and every row logs it (`reasoning_effort`, `no_schema`). If none does, the thinking-on runs are left out for
-  that model and its label goes to `runs/_thinking_skipped.json` (`--retry-thinking` forgets it). Token limits
-  are 8× the thinking-off ones. A call that hits the limit while reasoning is logged with
-  `"error": "max_tokens", "cut_off": true`: no answer, never scored, and not asked again (at temperature 0 it
-  would end the same way; `run.py --retry-cut-off` asks again). Jais-3 gets a second `jais_server.sh` started
+  with a 65536 context. One sentence is tried first with each of: reasoning effort `high`, `medium`, `on`,
+  `xhigh` with the JSON schema, then `high`, `medium` with a plain prompt (in LM Studio a JSON schema stops most
+  models from reasoning at all). A setting passes when the model really reasons, answers at least one of the
+  three prompts, and the rest either answer or run out of room; every row logs it (`reasoning_effort`,
+  `no_schema`). If none passes, the thinking-on runs are left out for that model and its label goes to
+  `runs/_thinking_skipped.json` (`--retry-thinking` forgets it). Token limits are 8× the thinking-off ones, or
+  `"on_mult"` × when the entry sets it. A call that hits the limit while reasoning (`"cut_off": true`), or stops
+  with no answer (`"no_answer": true`), is logged with an error: never scored, and not asked again (at
+  temperature 0 it would end the same way; `run.py --retry-cut-off` asks again). An answer left at the end of
+  the reasoning is used (`"answer_from_reasoning_tail": true`). Jais-3 gets a second `jais_server.sh` started
   with `REASONING_EFFORT=high`.
+- **Plain-prompt control** (`"off-plain"` in `"thinking"`). Thinking off, but without the JSON schema, on the
+  thinking-on splits. For LM Studio models whose thinking-on run needs the plain prompt, this separates the
+  effect of thinking from the effect of dropping the schema. Files: `runs/<label>/<split>.off-plain.r1.jsonl`.
 - **Restart.** Running the same command again continues: finished splits are skipped, a half-finished
   download is picked up, and what the queue had downloaded is still known from `runs/_downloads.json`.
 

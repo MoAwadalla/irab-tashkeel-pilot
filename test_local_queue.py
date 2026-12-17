@@ -46,9 +46,15 @@ SPECS = {
     "pub/M-Big-MLX-8bit": dict(key="m-big-mlx", gb=45),
     "pub/M-NoDisk-MLX-8bit": dict(key="m-nodisk-mlx", gb=30),
     "IFM/Jais-3-0.9B-MLX-8bit": dict(key="jais-3-0.9b-mlx", gb=1.2),
+    # thinking-on edge cases: tashkeel needs more room than 8x gives; an answer missing or only in the reasoning;
+    # a model that reasons only without the schema (for the thinking-off plain-prompt control)
+    "pub/M-Verbose-MLX-8bit": dict(key="m-verbose-mlx", gb=5, thinks={"high"}, tash_needs=5000),
+    "pub/M-Roomy-MLX-8bit": dict(key="m-roomy-mlx", gb=5, thinks={"high"}, tash_needs=5000),
+    "pub/M-Odd-MLX-8bit": dict(key="m-odd-mlx", gb=5, thinks={"high"}, silent="s02", tail="s03"),
+    "pub/M-Ctl-MLX-8bit": dict(key="m-ctl-mlx", gb=5, thinks={"high"}, schema_blocks=True),
 }
 BY_KEY = {sp["key"]: (repo, sp) for repo, sp in SPECS.items()}
-STATE = dict(root="", loaded={}, jobs={}, loads=[], unloads=[], downloads=[], most=0, chats={})
+STATE = dict(root="", loaded={}, jobs={}, loads=[], unloads=[], downloads=[], most=0, chats={}, requests=[])
 LOCK = threading.Lock()
 
 
@@ -156,14 +162,21 @@ class LMStudio(JsonHandler):
                 it, tashkeel, text = gold(b["messages"])
                 STATE["chats"][b["model"]] = STATE["chats"].get(b["model"], 0) + 1
                 thinking = effort in sp.get("thinks", ()) and not (sp.get("schema_blocks") and "response_format" in b)
-                finish = "stop"
+                STATE["requests"].append((b["model"], effort, "response_format" in b, b.get("max_tokens")))
+                finish, rsn = "stop", "weighing the endings"
                 if thinking and sp.get("cuts") == it["id"] and not tashkeel:
                     text, finish = "", "length"  # thought until the token limit
+                elif thinking and tashkeel and (b.get("max_tokens") or 0) < sp.get("tash_needs", 0):
+                    text, finish = "", "length"  # needs more room than it was given
+                elif thinking and sp.get("silent") == it["id"] and not tashkeel:
+                    text, rsn = "", "back and forth, and no decision"  # stopped without an answer
+                elif thinking and sp.get("tail") == it["id"] and not tashkeel:
+                    text, rsn = "", "weighing it all, then the answer:\n" + text  # answer left inside the reasoning
                 elif "response_format" not in b:
                     text = "```json\n" + text + "\n```"
                 msg = {"role": "assistant", "content": text}
                 if thinking:
-                    msg["reasoning_content"] = "weighing the endings"
+                    msg["reasoning_content"] = rsn
                 return self.reply(200, {"choices": [{"message": msg, "finish_reason": finish}],
                                         "usage": {"prompt_tokens": 300, "completion_tokens": 90,
                                                   "completion_tokens_details": {"reasoning_tokens": 40 if thinking else 0}}})
@@ -284,6 +297,11 @@ def main():
         entry(10, "m-big", "m-big-mlx", "pub/M-Big-MLX-8bit", 45),
         entry(11, "m-nodisk", "m-nodisk-mlx", "pub/M-NoDisk-MLX-8bit", 30),
         entry(12, "m-blip", "m-blip", "pub/M-Blip-GGUF", 8, **Q8),
+        entry(13, "m-verbose", "m-verbose-mlx", "pub/M-Verbose-MLX-8bit", 5, one_visit=True, **TH),
+        entry(14, "m-roomy", "m-roomy-mlx", "pub/M-Roomy-MLX-8bit", 5, one_visit=True, on_mult=24, **TH),
+        entry(15, "m-odd", "m-odd-mlx", "pub/M-Odd-MLX-8bit", 5, one_visit=True, **TH),
+        entry(16, "m-ctl", "m-ctl-mlx", "pub/M-Ctl-MLX-8bit", 5, one_visit=True, thinking=["off", "off-plain", "on"],
+              thinking_splits=["pilot"]),
     ])
     runs = os.path.join(q, "runs")
 
@@ -373,11 +391,37 @@ def main():
        f"models folder is as it was before, plus the unfinished download ({left})")
     ok(list(json.load(open(f"{runs}/_downloads.json"))) == ["m-dlfail"], "only the unfinished download is still listed")
     ok(STATE["most"] == 1 and list(STATE["loaded"]) == ["their-model"], "one model of the queue's loaded at a time, none left")
-    ok([c for k, c in STATE["loads"] if k == "m-once-mlx"] == [8192, 32768]
-       and [c for k, c in STATE["loads"] if k == "m-plain"] == [8192], "context 8192 for off, 32768 for on")
+    ok([c for k, c in STATE["loads"] if k == "m-once-mlx"] == [8192, 65536]
+       and [c for k, c in STATE["loads"] if k == "m-plain"] == [8192], "context 8192 for off, 65536 for on")
+    # thinking on: reasoning that runs out of room on some calls still passes the preflight
+    vb = rows(f"{runs}/m-verbose/pilot.on.r1.jsonl")
+    ok(has(logtxt, "m-verbose", "preflight", "ok: thinking on works with reasoning effort high (1 of 3 answered, 2 ran out of room)"),
+       "m-verbose: preflight passes with one answer and two calls out of room")
+    ok(sum(1 for r in vb if not r.get("error")) == 3 and sum(1 for r in vb if r.get("cut_off")) == 6
+       and has(logtxt, "m-verbose", "done", "6 calls ran out of room or gave no answer"),
+       "m-verbose: i'rab answered, tashkeel calls settled as out of room, and the log counts them")
+    rm = rows(f"{runs}/m-roomy/pilot.on.r1.jsonl")
+    ok(len(rm) == 9 and not any(r.get("error") for r in rm)
+       and {mt for k, e, sc, mt in STATE["requests"] if k == "m-roomy-mlx" and e == "high"} >= {400 * 24},
+       "m-roomy: on_mult 24 gives the room it needs (tashkeel limit 9600), nothing cut off")
+    od = {(r["id"], r["cond"]): r for r in rows(f"{runs}/m-odd/pilot.on.r1.jsonl")}
+    ok(od[("s02", "irab")].get("no_answer") and od[("s02", "irab")].get("cut_off")
+       and od[("s02", "explain_tashkeel")].get("cut_off"), "m-odd: a call that stops with no answer is settled, and so is its explain turn")
+    ok(od[("s03", "irab")].get("answer_from_reasoning_tail") and od[("s03", "irab")]["parsed"]
+       and json.loads(od[("s03", "irab")]["raw"]) == od[("s03", "irab")]["parsed"]
+       and not od[("s03", "explain_tashkeel")].get("error"), "m-odd: an answer left at the end of the reasoning is used")
+    # the thinking-off plain-prompt control
+    ctl = rows(f"{runs}/m-ctl/pilot.off-plain.r1.jsonl")
+    ok(len(ctl) == 9 and all(r.get("no_schema") and r["thinking"] == "off" and not r.get("error") for r in ctl)
+       and not os.path.exists(f"{runs}/m-ctl/classical.off-plain.r1.jsonl"),
+       "m-ctl: off-plain control ran on the thinking-on splits, thinking off, no schema")
+    ok(sum(1 for k, e, sc, mt in STATE["requests"] if k == "m-ctl-mlx" and e == "none" and not sc) == 9
+       and [c for k, c in STATE["loads"] if k == "m-ctl-mlx"] == [8192, 8192, 65536]
+       and all(r.get("no_schema") for r in rows(f"{runs}/m-ctl/pilot.on.r1.jsonl")),
+       "m-ctl: control requests had no schema and no reasoning; thinking on then used the plain prompt")
     order = [k for k, c in STATE["loads"]]
     ok(order.index("m-plain") < order.index("m-mine-mlx") < order.index("m-nothink-mlx")
-       and STATE["loads"][-2:] == [("m-mine-mlx", 32768), ("m-kept-mlx", 32768)],
+       and STATE["loads"][-2:] == [("m-mine-mlx", 65536), ("m-kept-mlx", 65536)],
        f"first pass in order; the kept models' thinking-on runs come last, in their order_on order ({STATE['loads']})")
 
     # 2. a restart does nothing that is already done
