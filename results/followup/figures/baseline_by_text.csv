@@ -1,0 +1,61 @@
+text,model,n,ending,analysis,ending_only,analysis_only,case,contradiction,gap_points,gap_lo,gap_hi
+Modern Standard Arabic,All models pooled,1427,1403,1154,258,9,1232,163,17.4,13.7,21.6
+Modern Standard Arabic,ALLaM 7B,73,72,38,35,1,39,30,46.6,32.4,60.3
+Modern Standard Arabic,Fanar 2 27B,109,109,72,37,0,81,25,33.9,25.5,42.1
+Modern Standard Arabic,Gemma 4 26B-A4B,109,109,105,4,0,108,1,3.7,0.9,7.3
+Modern Standard Arabic,Gemma 4 31B,109,109,107,2,0,109,0,1.8,0.0,4.6
+Modern Standard Arabic,Gemma 4 E4B,109,107,94,15,2,99,9,11.9,4.7,19.6
+Modern Standard Arabic,Jais 3 0.9B,64,64,39,25,0,43,14,39.1,27.7,50.8
+Modern Standard Arabic,Jais 3 3.7B,109,108,84,24,0,92,15,22.0,13.3,31.4
+Modern Standard Arabic,Jais 3 7B,109,108,91,18,1,100,8,15.6,8.8,22.5
+Modern Standard Arabic,Jais 3 32B,107,106,94,13,1,98,7,11.2,3.7,19.4
+Modern Standard Arabic,Jais 3 MoVA 36B-A4B,109,109,94,15,0,99,2,13.8,7.5,20.5
+Modern Standard Arabic,Claude Haiku 5.5,109,109,99,10,0,107,2,9.2,3.7,15.5
+Modern Standard Arabic,Claude Sonnet 5.5,109,109,104,5,0,108,1,4.6,0.9,9.7
+Modern Standard Arabic,Qwen 3.5 4B,93,77,53,26,2,57,31,25.8,15.7,36.3
+Modern Standard Arabic,Qwen 3.8 27B,109,107,80,29,2,92,18,24.8,15.5,34.3
+Classical prose,All models pooled,1598,1552,1171,393,12,1247,297,23.8,20.4,27.3
+Classical prose,ALLaM 7B,96,90,37,53,0,41,44,55.2,45.7,64.9
+Classical prose,Fanar 2 27B,122,120,67,54,1,69,50,43.4,34.7,52.1
+Classical prose,Gemma 4 26B-A4B,123,119,117,6,4,119,7,1.6,-3.9,6.3
+Classical prose,Gemma 4 31B,123,123,118,5,0,120,3,4.1,0.8,7.7
+Classical prose,Gemma 4 E4B,122,118,87,31,0,94,21,25.4,17.1,34.1
+Classical prose,Jais 3 0.9B,59,59,37,22,0,40,18,37.3,22.7,52.5
+Classical prose,Jais 3 3.7B,122,120,87,33,0,96,22,27.0,18.0,36.6
+Classical prose,Jais 3 7B,123,122,76,46,0,92,21,37.4,28.6,46.5
+Classical prose,Jais 3 32B,122,120,106,15,1,109,9,11.5,5.7,17.5
+Classical prose,Jais 3 MoVA 36B-A4B,123,121,97,24,0,100,10,19.5,11.6,27.9
+Classical prose,Claude Haiku 5.5,123,123,100,23,0,106,15,18.7,12.1,25.6
+Classical prose,Claude Sonnet 5.5,123,123,116,7,0,120,3,5.7,1.6,11.1
+Classical prose,Qwen 3.5 4B,100,82,35,50,3,42,53,47.0,33.7,59.6
+Classical prose,Qwen 3.8 27B,117,112,91,24,3,99,21,17.9,9.2,27.3
+Quranic verses,All models pooled,7820,7702,5715,2025,38,6104,1335,25.4,23.6,27.2
+Quranic verses,ALLaM 7B,512,505,237,271,3,245,213,52.3,47.4,57.3
+Quranic verses,Fanar 2 27B,579,578,356,222,0,397,171,38.3,34.2,42.4
+Quranic verses,Gemma 4 26B-A4B,584,582,522,61,1,531,46,10.3,7.7,12.9
+Quranic verses,Gemma 4 31B,582,577,538,43,4,548,37,6.7,4.4,9.2
+Quranic verses,Gemma 4 E4B,578,565,442,129,6,464,104,21.3,17.6,25.2
+Quranic verses,Jais 3 0.9B,385,370,221,154,5,241,100,38.7,33.3,44.0
+Quranic verses,Jais 3 3.7B,586,583,410,175,2,447,106,29.5,25.6,33.6
+Quranic verses,Jais 3 7B,586,583,383,202,2,448,66,34.1,30.2,38.0
+Quranic verses,Jais 3 32B,585,584,455,129,0,479,69,22.1,18.5,25.7
+Quranic verses,Jais 3 MoVA 36B-A4B,579,578,419,159,0,437,48,27.5,23.8,31.4
+Quranic verses,Claude Haiku 5.5,585,585,492,93,0,508,71,15.9,12.8,19.1
+Quranic verses,Claude Sonnet 5.5,585,585,566,19,0,575,8,3.2,1.9,4.7
+Quranic verses,Qwen 3.5 4B,525,467,277,201,11,309,206,36.2,31.5,41.0
+Quranic verses,Qwen 3.8 27B,569,560,397,167,4,475,90,28.6,24.7,32.6
+All texts,All models pooled,10845,10657,8040,2676,59,8583,1795,24.1,22.6,25.6
+All texts,ALLaM 7B,681,667,312,359,4,325,287,52.1,47.9,56.4
+All texts,Fanar 2 27B,810,807,495,313,1,547,246,38.5,35.1,41.9
+All texts,Gemma 4 26B-A4B,816,810,744,71,5,758,54,8.1,6.0,10.2
+All texts,Gemma 4 31B,814,809,763,50,4,777,40,5.7,3.9,7.5
+All texts,Gemma 4 E4B,809,790,623,175,8,657,134,20.6,17.5,23.9
+All texts,Jais 3 0.9B,508,493,297,201,5,324,132,38.6,34.0,43.3
+All texts,Jais 3 3.7B,817,811,581,232,2,635,143,28.2,24.8,31.5
+All texts,Jais 3 7B,818,813,550,266,3,640,95,32.2,28.8,35.5
+All texts,Jais 3 32B,814,810,655,157,2,686,85,19.0,16.1,22.1
+All texts,Jais 3 MoVA 36B-A4B,811,808,610,198,0,636,60,24.4,21.3,27.7
+All texts,Claude Haiku 5.5,817,817,691,126,0,721,88,15.4,12.8,18.2
+All texts,Claude Sonnet 5.5,817,817,786,31,0,803,12,3.8,2.5,5.2
+All texts,Qwen 3.5 4B,718,626,365,277,16,408,290,36.4,32.2,40.5
+All texts,Qwen 3.8 27B,795,779,568,220,9,666,129,26.5,23.1,29.9

@@ -1,17 +1,58 @@
-# I'rab + tashkeel consistency eval: pilot kit
+# I'rab + tashkeel eval: can models explain the Arabic endings they write?
 
-Does a model's written case ending agree with its own i'rab of the same word?
+Fourteen language models wrote the case endings in 278 Arabic sentences. In a separate conversation, they named
+the case (الحالة) and sign (العلامة) of the same words. This repo has the sentences, prompts, raw outputs, scoring
+code and results.
 
-| File | What it is |
+## Results
+
+**With thinking off, the models got 98.3% of the endings right and 74.1% of the analyses.** Every model did better
+on endings, in Modern Standard Arabic, classical prose and Quranic verses alike.
+
+![Endings and grammatical analysis by model](results/followup/figures/baseline.svg)
+
+- **Thinking helped with the analysis.** Seven of the models can also be scored with thinking on, and six of them
+  improved. Claude Haiku 5.5 went from 84.5% to 94.0%, and Jais 3 32B from 87.3% to 96.5%.
+- **It also made one small model easier to mislead.** A wrong analysis in the prompt took Gemma 4 E4B from 69 right
+  endings out of 76 to 52 with thinking on, and from 75 to 73 with it off. Asking it to check the analysis first
+  brought the 52 back up to 65.
+
+Each condition ran once, and 72% of the answers are on Quranic verses. Claude wrote the reference answers for the
+modern and classical sentences. Mohamed checked 51 of those 264, and no grammarian has reviewed them.
+[FINDINGS.md](results/followup/FINDINGS.md) has the full results and limits.
+
+**Found a mistake in a reference answer?** Open an issue with the sentence ID (such as c17) and the word.
+
+## Rebuild the numbers
+
+These run offline on the saved outputs. They need Python 3.10 or later and no packages.
+
+```bash
+python3 test_scorer.py                                # the scorer's self-test
+python3 plot_findings.py                              # baseline, thinking on, both figures
+python3 score_freetext.py --no-chart --budget-usd 0   # i'rab in the model's own words
+python3 score_wrong_irab.py --no-chart                # a wrong analysis in the prompt
+python3 score_followup.py gemma-4-e4b                 # the same, with a request to check it
+python3 score_followup.py qwen3.5-4b
+```
+
+## What's here
+
+| Path | What it is |
 | --- | --- |
-| `build_dataset.py` | 40 fresh MSA sentences with gold tashkeel and gold i'rab for 121 target words. Run it to regenerate `pilot.jsonl`; it refuses silently-inconsistent gold (every gold sign is checked against the gold tashkeel). |
+| `pilot.jsonl`, `classical.jsonl`, `quran_v1.jsonl` | The sentences and reference answers: 40 Modern Standard Arabic, 38 classical prose, 200 Quranic verses. `build_dataset.py`, `build_classical.py` and `build_quran.py` regenerate them ([details](#splits-in-this-kit)). |
 | `run.py` | Harness. Three prompt conditions against any OpenAI-compatible endpoint. Stdlib only. Logs every raw output to JSONL and resumes if interrupted. |
-| `score.py` | Scorer. Word alignment, case-letter mark extraction, sign-to-mark mapping, both consistency checks, 2x2 against gold, DER/WER. |
-| `arabic.py` | Diacritic handling shared by the three scripts. |
-| `test_scorer.py` | Self-test: gold-as-model must score 100%, nine planted errors must each land in the right bucket. |
-| `runs/` | Raw outputs, per-target CSVs and metrics from the pilot. |
+| `run_queue.py`, `models.json` | Runs a list of models unattended ([QUEUE.md](QUEUE.md)). |
+| `score.py`, `arabic.py` | Scorer. Word alignment, case-letter mark extraction, sign-to-mark mapping, both consistency checks, 2x2 against gold, DER/WER. |
+| `probe_freetext.py`, `score_freetext.py` | The model writes the i'rab in its own words ([PROBE_FREETEXT.md](PROBE_FREETEXT.md)). |
+| `build_wrong_irab.py`, `probe_wrong_irab.py`, `score_wrong_irab.py` | The model gets no analysis, a correct one or a wrong one before it writes the endings. The 76 items are in `wrong_irab_items.jsonl`. |
+| `run_followup.py`, `score_followup.py` | The same test with a request to check the analysis ([FOLLOWUP.md](FOLLOWUP.md)). |
+| `plot_findings.py` | Baseline tables and both figures. |
+| `runs/` | Raw model outputs, one JSON row per call. Three runs were stopped early and aren't in the results: `qwen3.6-35b-a3b/quran_v1.off`, `qwen3.5-4b/pilot.on` and `qwen3.5-4b/pilot.off-plain`. |
+| `results/` | The write-up, tables and figures. |
+| `test_*.py` | Offline tests. In `test_scorer.py`, gold-as-model must score 100% and nine planted errors must each land in the right bucket. |
 
-## Run it on the Mac mini (LM Studio)
+## Run a local model (LM Studio)
 
 Start the LM Studio server, load a model, then:
 
@@ -108,7 +149,7 @@ Both apply only to targets whose case shows as a short vowel or sukun.
 
 Neither needs gold answers, only the word's inflection class. Gold is needed for "which side was right".
 
-## Known limits of the pilot data
+## Known limits of the data
 
 - Gold is one annotator's (Claude's) work and has not been reviewed by a grammarian.
 - DER/WER depend on that annotator's vowelling conventions; treat them as indicative.
@@ -133,7 +174,7 @@ instead of `{"tashkeel": "الجملة مشكولة"}`, which ALLaM 7B copied as
 | --- | --- | --- | --- |
 | `pilot.jsonl` | 40 fresh MSA sentences, 121 targets | Full vowelling + i'rab (Claude). Gold v1: all 121 re-read, none changed; 8 reviewed by Mohamed, the rest backed as in `gold_evidence.csv` | `python3 build_dataset.py pilot.jsonl` |
 | `quran.jsonl` | 15 verses, 45 targets (pilot round 2), 1 not scored | MASAQ v5 expert i'rab | `python3 build_quran.py data/MASAQ.csv quran.jsonl 15 0 1` |
-| `quran_v1.jsonl` | 200 verses, 600 targets (v1), 12 of them not scored (`skip`) | MASAQ v5 expert i'rab. Gold v1: case checked against the Quranic Arabic Corpus, 31 role lists corrected or widened | `python3 build_quran.py data/MASAQ.csv quran_v1.jsonl 200 2026 3` |
+| `quran_v1.jsonl` | 200 verses, 600 targets (v1), 14 of them not scored (`skip`) | MASAQ v5 expert i'rab. Gold v1: case checked against the Quranic Arabic Corpus, 31 role lists corrected or widened | `python3 build_quran.py data/MASAQ.csv quran_v1.jsonl 200 2026 3` |
 | `classical.jsonl` | 38 sentences, 143 targets: `batch` "pilot" (c01–c16 without c11, al-I'tibar and Ibn Jubayr, 54 targets) and "batch1" (c17–c39, six more books, 89 targets) | Targets only (Claude). Gold v1: four passes; 43 targets reviewed by Mohamed, the rest backed as in `gold_evidence.csv` | `python3 build_classical.py classical.jsonl` |
 
 ### Gold status: v1 (Dec 12, 2026; re-read Dec 13)
@@ -144,12 +185,12 @@ All three splits were re-checked and frozen as gold v1. What was done, and what 
   annotation project from MASAQ: 597 of 600 agree. The three differences are Corpus slips (17:21 درجاتٍ and
   22:56 الصالحاتِ are منصوب بالكسرة, 44:17 فرعونَ is مجرور بالفتحة). `python3 verify_gold.py quran quran_v1.jsonl`
   repeats this; it needs `data/quran-morphology.txt` from github.com/mustafa0x/quran-morphology (not committed).
-- **Not scored.** 12 Quran targets carry a `skip` reason and are left out of every metric, because the case
+- **Not scored.** 14 Quran targets carry a `skip` reason and are left out of every metric, because the case
   printed in the mushaf is not the only right answer for the verse as the model sees it: the case is set by
   the previous verse (5), it differs across the canonical qira'at (5, one of them also in the first group),
-  or the unvowelled verse has a second grammatical reading (3). They stay in the file so prompts and finished
-  runs are unchanged. All 200 verses were then looked up in the ten readings one by one (`qiraat_check.py`, nquran.com,
-  الشاطبية والدرة): 16 i'rab-type differences, 10 on a target. Five of those targets are the ones not scored
+  or the unvowelled verse has a second grammatical reading (5, two of them added on Dec 23: 15:31 إبليس and
+  62:1 القدوس). They stay in the file so prompts and finished runs are unchanged. All 200 verses were then looked
+  up in the ten readings one by one (`qiraat_check.py`, nquran.com, الشاطبية والدرة): 16 i'rab-type differences, 10 on a target. Five of those targets are the ones not scored
   for qira'at, one differs only in tanwin (27:89 فزع, either accepted), and four keep the حفص case because the
   other reading is spelled differently (15:8 ننزل / تنزل, 20:112 يخاف / يخف, 25:25 ونزل / وننزل).
 - **Roles.** Wherever all five strongest models gave a role outside the accepted list, the target was read
@@ -181,5 +222,11 @@ against the gold. It is a way to find gold errors to read by hand, not evidence 
 `data/MASAQ.csv` (18 MB, CC BY) is not committed; download it from
 https://data.mendeley.com/datasets/9yvrzxktmr (version 5) if you need to rebuild the Quran split.
 
-This kit was rebuilt on Nov 26, 2026 from the original source files; the round-1 and round-2 raw run logs were
-not recovered, so `runs/` starts empty.
+## License and credits
+
+The code and the modern and classical items are under the [MIT license](LICENSE).
+
+`quran.jsonl` and `quran_v1.jsonl` are adapted from [MASAQ v5](https://data.mendeley.com/datasets/9yvrzxktmr) by
+Majdi Sawalha and colleagues, which is CC BY, so credit them if you reuse those files. The changes are the choice of
+verses, wider role lists and the words marked as not scored. `fixes/fanar-2-template.jinja` is adapted from the chat
+template that ships with Fanar 2 27B.
