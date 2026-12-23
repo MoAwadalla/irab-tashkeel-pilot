@@ -1,0 +1,158 @@
+label,split,mode,id,idx,word,review,text,rule_role,rule_case,rule_sign,sonnet_role,sonnet_case,sonnet_sign,gold_roles,gold_case,gold_sign
+qwen3.5-4b,classical,off,c06,0,ابن,"rule unclear: role,case",مضاف، وعلامة إعرابه الضمة الواو.,,,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,off,c08,0,فساعة,rule unclear: sign,مفعول به منصوب، ولا محل له من الإعراب,مفعول به,mansub,,,,,ظرف,mansub,fatha
+qwen3.5-4b,classical,off,c09,0,زردية,rule unclear: sign,مفعول به منصوب بالابتداء والجملة الفعلية,مفعول به,mansub,,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,off,c12,1,السيف,rule unclear: case; text contradicts itself on the case,مفعول به منصوب بالفتحة الظاهرة وهو مضاف، وعلامة جره كسر حرف العطف أو نصب (في سياق الشرطية: يكون السيف دَرَّتِه)، وهو مضاف.,مفعول به,,kasra,,,,اسم كان وأخواتها,marfu,damma
+qwen3.5-4b,classical,off,c14,1,مركبا,rule unclear: sign,مفعول به منصوب بالهمزة لأن الفاعل ضمير مستتر,مفعول به,mansub,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,classical,off,c14,3,سبتة,rule unclear: sign,مجرور بالكاف لأنه مفعول به مجرور,اسم مجرور,majrur,,,,,اسم مجرور,majrur,fatha
+qwen3.5-4b,classical,off,c15,1,التحليق,rule unclear: sign,مجرور، صفة، علامة الجر حرف الهمزة,اسم مجرور,majrur,,,,,بدل|نعت|عطف بيان,majrur,kasra
+qwen3.5-4b,classical,off,c15,2,فيهون,rule unclear: role,مرفوع، خبر، علامة الرفع الضمة,,marfu,damma,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,off,c16,2,فرقة,"rule unclear: role,sign",مرفوع، خبر الفعل المضمر في قوله أضل، علامة رفع الوصل,,marfu,,,,,خبر,marfu,damma
+qwen3.5-4b,classical,off,c16,3,أضل,"rule unclear: role,sign",مرفوع، فعل مضمر مبني على الفتح، علامة رفع الوصل,,marfu,,,,,نعت,marfu,damma
+qwen3.5-4b,classical,off,c16,4,سبيلا,rule unclear: sign,مجرور، مجرور من نصب، علامة الجر حرف «من»,اسم مجرور,majrur,,,,,تمييز,mansub,fatha
+qwen3.5-4b,classical,off,c17,0,والنقابين,rule unclear: sign,مجرور بـ إلية خبر فعل مضمر متعلق به مجرور بـ كسرة نعت للحلبية,اسم مجرور,majrur,,,,,معطوف,mansub,ya
+qwen3.5-4b,classical,off,c17,1,وجماعة,rule unclear: sign,مجرور بـ إلية خبر فعل مضمر متعلق به مجرور بـ كسرة نعت للحلبية,اسم مجرور,majrur,,,,,معطوف,mansub,fatha
+qwen3.5-4b,classical,off,c17,2,عظماء,rule unclear: sign,مجرور بـ إلية خبر فعل مضمر متعلق به مجرور بـ كسرة نعت للحلبية,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,off,c17,3,وأمراء,rule unclear: sign; free text names a different target,مجرور بـ إلية خبر فعل مضمر متعلق به مجرور بـ كسرة نعت للحلبية,اسم مجرور,majrur,,,,,معطوف,majrur,kasra
+qwen3.5-4b,classical,off,c21,2,كثيرة,rule unclear: role,مرفوع، وعلامة رفع الواو,,marfu,waw,,,,نعت,marfu,damma
+qwen3.5-4b,classical,off,c21,3,متداخلة,rule unclear: role,مرفوع، وعلامة رفع الواو,,marfu,waw,,,,نعت,marfu,damma
+qwen3.5-4b,classical,off,c22,1,برجل,rule unclear: sign,مفعول به مجرور لأنه حرف جر متبوع باسم في محل رفع مبتدأ,مفعول به,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,off,c22,2,سدا,rule unclear: sign,مبتدأ مجرور لأنه اسم مجرور في محل رفع فاعل,مبتدأ,majrur,,,,,مفعول مطلق,mansub,fatha
+qwen3.5-4b,classical,off,c22,3,شديدا,rule unclear: sign,مجرور لأنه اسم مجرور في محل رفع فاعل,اسم مجرور,majrur,,,,,نعت,mansub,fatha
+qwen3.5-4b,classical,off,c23,1,ينتفخ,free text names a different target,فعل مضارع محذوف فعله ضمير مستتر تقديره هو مجزوم بـ (ل) وعلامة جزمه ياء التأنيث السكون,فعل مضارع,majzum,ya,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,off,c23,2,قحف,free text names a different target,اسم مجرور بـ (و) وعلامة جره ألف التقسيم,اسم مجرور,majrur,alif,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,off,c23,3,رأسه,rule unclear: sign,اسم مجرور بـ (و) وعلامة جره نون النسبة,اسم مجرور,majrur,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,off,c24,0,المفجع,rule unclear: sign,مفعول به منصوب بالفاعل المنصوب,مفعول به,mansub,,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,off,c26,0,أجل,rule unclear: sign,مبتدأ مرفوع منصوب الظاهر لأنه اسم استفهام,مبتدأ,marfu,,,,,خبر,marfu,damma
+qwen3.5-4b,classical,off,c26,1,الفواكه,rule unclear: sign,مفعول به منصوب الظاهر لأنه اسم موصول,مفعول به,mansub,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,off,c27,2,المدن,rule unclear: role,مرفوع بضمير الضمير الظاهر علامة رفع الألف,,marfu,alif,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,off,c33,2,غير,rule unclear: role,حرف جر وعلامة جره الكسرة المقدرة على الألف,,majrur,muqaddara,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,off,c36,0,النعمان,rule unclear: sign,مبتدأ مرفوع علمه ألف التنوين واللاتين نون النون ولام اللام,مبتدأ,marfu,,,,,اسم كان وأخواتها,marfu,damma
+qwen3.5-4b,classical,off,c36,1,المنذر,rule unclear: sign,مبتدأ ثانٍ مرفوع علمه اللام,مبتدأ,marfu,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,off,c36,2,نائبا,rule unclear: sign,مفعول به منصوب علمه الفتحة ولام الجر والظرفية واو الجماعة,مفعول به,mansub,,,,,خبر كان وأخواتها|حال,mansub,fatha
+qwen3.5-4b,classical,off,c37,0,الحيرة,rule unclear: sign,مفعول به منصوب، ولا محل له من الإعراب,مفعول به,mansub,,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,off,c37,1,والمدائن,free text names a different target,مضاف إليه مجرور، وعلامة جره الضمة المقدرة على الألف,مضاف إليه,majrur,muqaddara,,,,معطوف,majrur,kasra
+qwen3.5-4b,classical,off,c38,1,طاعته,rule unclear: sign,اسم مفعول منصوب في محل نصب مفعول به لـ «خلع» فعل ماضٍ.,مفعول به,mansub,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,off,c38,2,البرية,"rule unclear: role,sign",اسم موصول منصوب في محل نصب اسم فاعل لـ «دخل» فعل ماضٍ.,,mansub,,,,,مفعول به|ظرف,mansub,fatha
+qwen3.5-4b,classical,off,c39,4,نعلان,rule unclear: role,اسم مرفوع بالضمة الظاهرة لأنه خبر الفاعل,,marfu,damma,,,,مبتدأ,marfu,alif
+qwen3.5-4b,classical,on,c01,1,النميري,rule unclear: role,اسم جرّ مجرور علامة ياء النسبة,,majrur,ya,,,,نعت,marfu,damma
+qwen3.5-4b,classical,on,c03,0,خرقة,rule unclear: role,اسم مرفوع، خبر فعل كان، علامة الضمة,,marfu,damma,,,,اسم كان وأخواتها|مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c03,2,عينيه,rule unclear: sign,اسم مضاف إليه، مجرور بحرف الجر في، علامة الهمزة,مضاف إليه,majrur,,,,,اسم مجرور,majrur,ya
+qwen3.5-4b,classical,on,c03,3,عروق,rule unclear: role,اسم مرفوع، خبر فعل كان، علامة الضمة,,marfu,damma,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c04,0,الجرح,rule unclear: sign,موقعها فاعل، حالتها مرفوعة، علامة إعرابها لا علامة,فاعل,marfu,,,,,بدل|نعت|عطف بيان,marfu,damma
+qwen3.5-4b,classical,on,c04,1,الدم,rule unclear: sign,موقعها فاعل، حالتها مرفوعة، علامة إعرابها لا علامة,فاعل,marfu,,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,on,c04,2,الكثير,"rule unclear: role,sign",موقعها وصف، حالتها مرفوعة، علامة إعرابها لا علامة,,marfu,,,,,نعت,marfu,damma
+qwen3.5-4b,classical,on,c05,0,يعد,rule unclear: role,موقعها الإعرابي هو فاعل، وحالتها الإعرابية مرفوعة، وعلامة إعرابها الضمة,,marfu,damma,,,,فعل مضارع,majzum,sukun
+qwen3.5-4b,classical,on,c05,1,يناله,rule unclear: role,موقعها الإعرابي هو مفعول به، وحالتها الإعرابية منصوبة، وعلامة إعرابها الفتح,,mansub,fatha,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,on,c05,2,رمد,rule unclear: role,موقعها الإعرابي هو مفعول به، وحالتها الإعرابية منصوبة، وعلامة إعرابها الفتحة,,mansub,fatha,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,on,c06,0,ابن,rule unclear: role,مرفوعًا في محل رفع الفاعل للجملة الفعلية (جاءني)، علامة الرفع: الضمة الظاهرة,,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,on,c06,1,ذخيرة,rule unclear: role,مرفوعًا في محل رفع المبتدأ للجملة الاسمية (ذخيرة الدولة أبو القنا خطام)، علامة الرفع: الضمة الظاهرة,,marfu,damma,,,,بدل|عطف بيان,marfu,damma
+qwen3.5-4b,classical,on,c06,3,أبو,rule unclear: role,مرفوعًا في محل رفع الفاعل للجملة الاسمية (أبو القنا خطام)، علامة الرفع: الألف,,marfu,alif,,,,بدل|عطف بيان,marfu,waw
+qwen3.5-4b,classical,on,c07,0,للغلام,rule unclear: role,موقعها: جار ومجرور، حالتها: مجرور، علامتها: الفتحة,,majrur,fatha,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,on,c09,2,تعمل,rule unclear: role,مرفوع بـ فعل، فعل مضارع منصوب بـ ما، علامة كسرة,,marfu,kasra,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,on,c10,0,أعجب,rule unclear: role,اسم مرفوع، وهو صفة لـ أمر، منصوب بالفتحة، علامة التنوين.,,marfu,fatha,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,on,c10,1,أمر,rule unclear: role,اسم مرفوع، وهو مبتدأ، منصوب بالفتحة، علامة التنوين.,,marfu,fatha,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,on,c10,2,شرعها,"rule unclear: role,sign",فعل مرفوع، ومفعول به منصوب، وهو اسم لـ منسوجة.,,marfu,,,,,اسم إن وأخواتها,mansub,fatha
+qwen3.5-4b,classical,on,c13,0,وأهلها,free text names a different target,,,,,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c14,0,يجد,rule unclear: sign,موقعها: فعل، حالتها: منصوب، علامة: حرف العلة,حال,mansub,,,,,فعل مضارع,mansub,fatha
+qwen3.5-4b,classical,on,c14,1,مركبا,rule unclear: sign,موقعها: اسم، حالتها: منصوب، علامة: حرف العلة,حال,mansub,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,classical,on,c14,2,يقلع,rule unclear: sign,موقعها: فعل، حالتها: مرفوع، علامة: حرف العلة,حال,marfu,,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,on,c14,3,سبتة,rule unclear: sign,موقعها: اسم، حالتها: مجرور، علامة: حرف الجر,حال,majrur,,,,,اسم مجرور,majrur,fatha
+qwen3.5-4b,classical,on,c15,0,طريقه,rule unclear: sign,مبتدأ مجزوم على فعل ماضٍ مجزوم بـ إن,مبتدأ,majzum,,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,on,c15,1,التحليق,rule unclear: sign,مضاف إليه مجرور على حرف جر,مضاف إليه,majrur,,,,,بدل|نعت|عطف بيان,majrur,kasra
+qwen3.5-4b,classical,on,c15,2,فيهون,rule unclear: sign,فاعل مجزوم على فعل مضارع مجزوم بـ إن,فاعل,majzum,,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,classical,on,c17,0,والنقابين,rule unclear: sign; free text names a different target,موقعها الإعرابي: مفعول به، حالتها الإعرابية: منصوب، علامة إعرابها: (لا تنوين),مفعول به,mansub,,,,,معطوف,mansub,ya
+qwen3.5-4b,classical,on,c17,3,وأمراء,free text names a different target,موقعها الإعرابي: مجرور بـمن، حالتها الإعرابية: مجرور، علامة إعرابها: كسر,اسم مجرور,majrur,kasra,,,,معطوف,majrur,kasra
+qwen3.5-4b,classical,on,c20,0,فقوم,"rule unclear: role,sign",مرفوعًا، فاعل الجملة الفعلية,,marfu,,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c20,1,يدفعونه,"rule unclear: role,sign; free text names a different target",مرفوعًا، فعل الجملة الفعلية,,marfu,,,,,فعل مضارع,marfu,thubut_nun
+qwen3.5-4b,classical,on,c20,2,بالأسافين,rule unclear: sign,مجرورًا، بحرف الجر,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,on,c20,3,يجذبونه,"rule unclear: role,sign",مرفوعًا، فعل الجملة الفعلية,,marfu,,,,,فعل مضارع,marfu,thubut_nun
+qwen3.5-4b,classical,on,c21,1,مغاير,rule unclear: role,اسم مرفوع، حالة مرفوع، علامة فتحة,,marfu,fatha,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c22,0,المعتضد,"rule unclear: role,sign",مرفوع، فاعل، سكون,,marfu,,,,,اسم إن وأخواتها,mansub,fatha
+qwen3.5-4b,classical,on,c22,1,برجل,rule unclear: sign,مجرور، مفعول به في الجر، كسرة,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,on,c22,2,سدا,"rule unclear: role,sign",منصوب، مفعول به، كسرة,,mansub,,,,,مفعول مطلق,mansub,fatha
+qwen3.5-4b,classical,on,c22,3,شديدا,"rule unclear: role,sign",منصوب، صفة منصوبة، ألف,,mansub,,,,,نعت,mansub,fatha
+qwen3.5-4b,classical,on,c23,2,قحف,free text names a different target,"موقعها الإعرابي: فاعل, حالتها الإعرابية: مرفوع, علامة إعرابها: الفتحة",فاعل,marfu,fatha,,,,فاعل,marfu,damma
+qwen3.5-4b,classical,on,c25,0,صاعان,"rule unclear: role,sign",موقعها الإعرابي هو مفعول به، وحالتها الإعرابية منصوب، وعلامة إعرابها نون.,,mansub,,,,,مبتدأ,marfu,alif
+qwen3.5-4b,classical,on,c25,1,يعطون,"rule unclear: role,sign",موقعها الإعرابي هو فاعل، وحالتها الإعرابية مرفوع، وعلامة إعرابها نون.,,marfu,,,,,فعل مضارع,marfu,thubut_nun
+qwen3.5-4b,classical,on,c25,2,جرايات,"rule unclear: role,sign",موقعها الإعرابي هو مفعول به، وحالتها الإعرابية منصوب، وعلامة إعرابها نون.,,mansub,,,,,مفعول به,mansub,kasra
+qwen3.5-4b,classical,on,c25,3,الملاحين,"rule unclear: role,sign",موقعها الإعرابي هو مجرور، وحالتها الإعرابية مجرور، وعلامة إعرابها نون.,,majrur,,,,,مضاف إليه,majrur,ya
+qwen3.5-4b,classical,on,c27,1,مدائن,"rule unclear: role,sign",اسم منصوب بالتانوين الفتح,,mansub,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,on,c27,2,المدن,"rule unclear: role,sign",اسم منصوب بالتانوين الفتح,,mansub,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,classical,on,c33,0,الكتاب,rule unclear: sign,موقعها الإعرابي: مفعول به، حالتها الإعرابية: منصوب، علامة إعرابها: فatha,مفعول به,mansub,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,classical,on,c33,1,بكاء,rule unclear: sign,موقعها الإعرابي: مفعول به، حالتها الإعرابية: منصوب، علامة إعرابها: فatha,مفعول به,mansub,,,,,مفعول مطلق,mansub,fatha
+qwen3.5-4b,classical,on,c34,1,عينيه,rule unclear: sign,مفعول به منصوب، علامة الجمر واء,مفعول به,mansub,,,,,مفعول به,mansub,ya
+qwen3.5-4b,classical,on,c37,0,الحيرة,rule unclear: sign,مجرور بـ الهمزة، مفعول به لـ بين,اسم مجرور,majrur,,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,classical,on,c37,1,والمدائن,rule unclear: sign; free text names a different target,مجرور بـ الهمزة، مضاف إليه بالواو,اسم مجرور,majrur,,,,,معطوف,majrur,kasra
+qwen3.5-4b,classical,on,c37,2,سرير,"rule unclear: role,sign",مرفوع بـ الهمزة، خبر لـ كانت,,marfu,,,,,خبر كان وأخواتها,mansub,fatha
+qwen3.5-4b,classical,on,c37,3,فراسخ,"rule unclear: role,sign",مرفوع بـ الهمزة، نعت لـ الأكاسرة,,marfu,,,,,مبتدأ,marfu,damma
+qwen3.5-4b,classical,on,c37,4,معدودة,"rule unclear: role,sign",مرفوعة بـ الهمزة، نعت لـ فراسخ,,marfu,,,,,نعت,marfu,damma
+qwen3.5-4b,pilot,off,s02,2,الجديد,rule unclear: role,صفت مرفوعة لأنها صفة لـ«المعلم» المرفوع، وعلامة رفعها الضمة المستترة لأنّه مذكر غير مؤنث,,marfu,damma,,,,نعت,marfu,damma
+qwen3.5-4b,pilot,off,s07,0,القرية,rule unclear: sign,مجرور، نعت، علامة الجر حرف الجر «في»,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,off,s07,1,طبيب,rule unclear: role,مرفوع، خبر، علامة رفع الضمة الظاهرة على آخرها,,marfu,damma,,,,اسم كان وأخواتها|فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s10,0,الناس,rule unclear: case; text contradicts itself on the case,مبتدأ خبره الله تعالى منصوب لأنه مضاف إليه مجرور، وعلامة جره ياء المخارج (الناس) وضمير المتكلم النون.,مبتدأ,,ya,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s10,1,مساجد,rule unclear: sign,مفعول به منصوب لعلامة نصبه الفتحة الظاهرة على آخره.,مفعول به,mansub,,,,,اسم مجرور,majrur,fatha
+qwen3.5-4b,pilot,off,s12,0,الرجل,free text names a different target,صفة مرفوعة بالضمة,نعت,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s12,1,شجرة,free text names a different target,فعل مضارع منصوب بالفتحة,فعل مضارع,mansub,fatha,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,off,s12,2,خضراء,free text names a different target,مفعول به مرفوع بالضمة,مفعول به,marfu,damma,,,,نعت,majrur,fatha
+qwen3.5-4b,pilot,off,s13,0,المدير,"rule unclear: case,sign; text contradicts itself on the case",مبتدأ خبره كسر لأنه منصوب بالجر لأنّه مضاف إليه، وعلامة جر الهمزة.,مبتدأ,,,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s13,1,المعلمات,"rule unclear: case,sign; text contradicts itself on the case",مبتدأ خبره كسر لأنه منصوب بالجر لأنّه مضاف إليه، وعلامة جر الهمزة.,مبتدأ,,,,,,مفعول به,mansub,kasra
+qwen3.5-4b,pilot,off,s13,2,المجتهدات,"rule unclear: case,sign; text contradicts itself on the case",مبتدأ خبره كسر لأنه منصوب بالجر لأنّه مضاف إليه، وعلامة جر الهمزة.,مبتدأ,,,,,,نعت,mansub,kasra
+qwen3.5-4b,pilot,off,s14,1,مجتهدات,rule unclear: role,فعل مرفوع علامة رفعه الضمة الظاهرة,,marfu,damma,,,,خبر إن وأخواتها,marfu,damma
+qwen3.5-4b,pilot,off,s16,2,المهندسين,rule unclear: role,صفتان منصوبتان بالياء,,mansub,ya,,,,مفعول به,mansub,ya
+qwen3.5-4b,pilot,off,s18,1,مدير,rule unclear: sign,مبتدأ جمله، مرفوع الضمة الظاهرة على آخره.,مبتدأ,marfu,,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s18,2,الشركة,rule unclear: sign,مضاف إليه مجرور الكسرة الظاهرة على آخره.,مضاف إليه,majrur,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,off,s19,1,التلميذ,rule unclear: role,فعل مرفوع بالضمة الظاهرة,,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s19,2,السؤال,rule unclear: sign,مجرور بـ «لـ» ونصبه جر المفعول به,اسم مجرور,majrur,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,off,s22,2,الخطة,rule unclear: sign,مجرور بالك لأنه في محل جر مضاف إليه,اسم مجرور,majrur,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,off,s23,2,نهاية,rule unclear: role,مرفوع بالفتحة الظاهرة لأنه مبتدأ,,marfu,fatha,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,off,s24,0,القاهرة,rule unclear: case,مبتدأ خبره خبر غير ظاهر وهو أكبر، وعلامة الابتداء الضمة في آخره,مبتدأ,,damma,,,,نائب فاعل,marfu,damma
+qwen3.5-4b,pilot,off,s24,1,أكبر,rule unclear: case,خبر مبتدأه مبتدأ وهو القاهرة، وعلامة الخبر الفتحة في آخره,خبر,,fatha,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,off,s24,2,مدن,"rule unclear: case,sign",صفة موصوفة وهي أكبر، وعلامة الصفة النون في آخره,نعت,,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,off,s31,1,طريق,rule unclear: role,اسم مرفوع وعلامة رفعه الضمة الظاهرة بعد ألف نصبية,,marfu,damma,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,off,s31,2,المحطة,rule unclear: role,اسم مرفوع وعلامة رفعه الضمة الظاهرة بعد ألف نصبية,,marfu,damma,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,off,s32,1,عملك,rule unclear: sign,مجرور بالكاف، مبتدأ خبره,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,off,s35,1,مشغول,rule unclear: role,مرفوع وعلامة رفع الضمة الظاهرة في وسط جملة اسمية مرفوعة,,marfu,damma,,,,خبر إن وأخواتها,marfu,damma
+qwen3.5-4b,pilot,off,s35,2,اليوم,rule unclear: role,مرفوع وعلامة رفع الضمة الظاهرة في آخر جملة اسمية مرفوعة,,marfu,damma,,,,ظرف,mansub,fatha
+qwen3.5-4b,pilot,off,s36,1,ساهرة,free text names a different target,خبر مرفوع منصوب على المصدر، وعلامة رفعه الضمة الظاهرة,خبر,marfu,damma,,,,خبر كان وأخواتها,mansub,fatha
+qwen3.5-4b,pilot,on,s03,0,العلم,rule unclear: role,مرفوعًا فاعلًا علامة الضمة,,marfu,damma,,,,اسم إن وأخواتها,mansub,fatha
+qwen3.5-4b,pilot,on,s03,1,نور,rule unclear: role,منصوبًا خبرًا علامة الكسرة,,mansub,kasra,,,,خبر إن وأخواتها,marfu,damma
+qwen3.5-4b,pilot,on,s03,2,الإنسان,rule unclear: role,منصوبًا مفعول به علامة الكسرة,,mansub,kasra,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,on,s04,0,الحديقة,rule unclear: sign,اسم مجرور، جرته في، وعلامة جره التاء المربوطة,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s04,1,أشجارا,rule unclear: role,اسم مرفوع، فاعل لفاعل مضمر، وعلامة رفعه الألف,,marfu,alif,,,,اسم إن وأخواتها,mansub,fatha
+qwen3.5-4b,pilot,on,s04,2,عالية,rule unclear: sign,صفة مرفوعة، وعلامة رفعها التاء المربوطة,نعت,marfu,,,,,نعت,mansub,fatha
+qwen3.5-4b,pilot,on,s05,1,باردا,rule unclear: sign,صفة مرفوعة باللام,نعت,marfu,,,,,خبر كان وأخواتها,mansub,fatha
+qwen3.5-4b,pilot,on,s05,2,الصباح,rule unclear: role,محل جر مجرور بالياء,,majrur,ya,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s09,0,أحمد,rule unclear: role,مرفوع، فاعل، علامة رفعه الضمة,,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,on,s11,0,بمساجد,rule unclear: sign,موقعها إعرابي: مجرور (بـ حرف جر). حالتها الإعرابية: منصوب. علامة إعرابها: التنوين.,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s11,1,المدينة,rule unclear: sign,موقعها إعرابي: مضاف إليه. حالتها الإعرابية: مجرور. علامة إعرابها: التنوين.,مضاف إليه,majrur,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,on,s11,2,القديمة,rule unclear: sign,موقعها إعرابي: صفة. حالتها الإعرابية: مجرور. علامة إعرابها: التنوين.,نعت,majrur,,,,,نعت,majrur,kasra
+qwen3.5-4b,pilot,on,s13,0,المدير,rule unclear: role,موقعها إعرابي هو الفاعل، وحالتها إعرابية مرفوعة، وعلامة إعرابها الضمة,,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,on,s13,1,المعلمات,rule unclear: role,موقعها إعرابي هو المفعول به، وحالتها إعرابية منصوبة، وعلامة إعرابها الفتحة,,mansub,fatha,,,,مفعول به,mansub,kasra
+qwen3.5-4b,pilot,on,s13,2,المجتهدات,rule unclear: role,موقعها إعرابي هو المفعول به، وحالتها إعرابية منصوبة، وعلامة إعرابها الفتحة,,mansub,fatha,,,,نعت,mansub,kasra
+qwen3.5-4b,pilot,on,s17,0,أبو,rule unclear: role,مرفوع، مبتدأ، علامة الضمة,,marfu,damma,,,,فاعل,marfu,waw
+qwen3.5-4b,pilot,on,s17,1,خالد,rule unclear: role,مرفوع، خبر مبني على الفتح، علامة الضمة,,marfu,damma,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,on,s17,2,أخاه,rule unclear: role,منصوب، مفعول به، علامة الكسرة,,mansub,kasra,,,,مفعول به,mansub,alif
+qwen3.5-4b,pilot,on,s17,3,أبيه,free text names a different target,مجرور، صفة، علامة السكون,اسم مجرور,majrur,sukun,,,,مضاف إليه,majrur,ya
+qwen3.5-4b,pilot,on,s18,0,يحضر,rule unclear: sign,فعل مضارع منصوب باللام، الضمة,فعل مضارع,mansub,,,,,فعل مضارع,majzum,sukun
+qwen3.5-4b,pilot,on,s18,1,مدير,"rule unclear: role,sign",اسم مرفوع، الضمة,,marfu,,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,on,s18,2,الشركة,rule unclear: sign,اسم مضاف إليه منصوب، الضمة,مضاف إليه,mansub,,,,,مضاف إليه,majrur,kasra
+qwen3.5-4b,pilot,on,s20,1,المسافر,rule unclear: role,اسم مرفوع، وعلامة رفعه الضمة المتطرفة,,marfu,damma,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,on,s21,0,الطلاب,"rule unclear: role,case,sign",الطلاب,,,,,,,مبتدأ,marfu,damma
+qwen3.5-4b,pilot,on,s21,1,يتركوا,"rule unclear: role,case,sign",يتركوا,,,,,,,فعل مضارع,mansub,hadhf_nun
+qwen3.5-4b,pilot,on,s21,2,القراءة,"rule unclear: role,case,sign",القراءة,,,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,on,s22,0,يريد,"rule unclear: role,sign",فعل مرفوع بيّن بالضمة,,marfu,,,,,فعل مضارع,marfu,damma
+qwen3.5-4b,pilot,on,s22,1,يناقش,"rule unclear: role,sign",فعل منصوب على الكسر في آخره,,mansub,,,,,فعل مضارع,mansub,fatha
+qwen3.5-4b,pilot,on,s22,2,الخطة,rule unclear: sign,مفعول به منصوب على الكسر في آخره,مفعول به,mansub,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,on,s23,0,يسافر,rule unclear: sign,فعل مضارع مجزوم بـ لن، مجرور على السكون,فعل مضارع,majzum,,,,,فعل مضارع,mansub,fatha
+qwen3.5-4b,pilot,on,s23,1,الوفد,rule unclear: role,اسم مرفوع، فاعل، علامة الإعراب فتحة,,marfu,fatha,,,,فاعل,marfu,damma
+qwen3.5-4b,pilot,on,s23,2,نهاية,"rule unclear: role,sign",اسم مضاف، مجرور بـ قبل على الكسر,,majrur,,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s26,0,ثلاث,rule unclear: sign,مضاف مجرور علامة التنوين,اسم مجرور,majrur,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,on,s28,2,مفتوحة,rule unclear: sign,موقعها: خبر، حالتها: مرفوع، علامة إعرابها: حرف العلة,خبر,marfu,,,,,خبر,marfu,damma
+qwen3.5-4b,pilot,on,s30,0,المدرسة,rule unclear: sign,مفعول به منصوب بعلامة كسرة على الألف,مفعول به,mansub,,,,,مفعول به,mansub,fatha
+qwen3.5-4b,pilot,on,s30,1,والمستشفى,rule unclear: sign; free text names a different target,مفعول به منصوب بعلامة كسرة على الياء,مفعول به,mansub,,,,,معطوف,mansub,muqaddara
+qwen3.5-4b,pilot,on,s30,2,والمكتبة,rule unclear: sign; free text names a different target,مفعول به منصوب بعلامة كسرة على الألف,مفعول به,mansub,,,,,معطوف,mansub,fatha
+qwen3.5-4b,pilot,on,s34,0,المدير,rule unclear: sign,موقعها الإعرابي: مجرور، حالتها الإعرابية: مجرور، علامة إعرابها: لا علامة,اسم مجرور,majrur,,,,,مضاف إليه|اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s35,2,اليوم,"rule unclear: role,sign",موقعها اسم ظرف زمان، حالتها مجرور، علامة جرها التنوين الظاهر على آخره,,majrur,,,,,ظرف,mansub,fatha
+qwen3.5-4b,pilot,on,s38,0,الطاولة,rule unclear: sign,موقع: اسم مجرور، حالة: مجرور، علامة: التنوين,اسم مجرور,majrur,,,,,اسم مجرور,majrur,kasra
+qwen3.5-4b,pilot,on,s39,2,جائزة,free text names a different target,مفعول به أول منصوب بالفتحة,مفعول به,mansub,fatha,,,,مفعول به,mansub,fatha

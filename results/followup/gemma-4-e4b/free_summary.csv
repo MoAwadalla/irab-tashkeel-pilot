@@ -1,0 +1,7 @@
+split,mode,targets,answered,readable_and_echoed,correct,paired_readable,paired_correct,gain_points,gain_lo,gain_hi,paired_gain_points,paired_gain_lo,paired_gain_hi
+all,off,264,264,254,212,252,207,,,,,,
+all,on,264,264,259,229,252,221,6.4,0.8,12.5,5.6,0.4,11.2
+pilot,off,121,121,119,108,119,108,,,,,,
+pilot,on,121,121,120,105,119,104,-2.5,-7.4,2.5,-3.4,-8.3,0.8
+classical,off,143,143,135,104,133,99,,,,,,
+classical,on,143,143,139,124,133,117,14.0,4.9,23.6,13.5,5.1,22.6

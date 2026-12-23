@@ -82,8 +82,11 @@ SKIP = {
     ("82:19", "يوم"): _QIRAAT + " (نصب / رفع)",
     ("45:4", "آيات"): _QIRAAT + " (رفع / نصب; found in the Dec 13 pass)",
     ("4:166", "الله"): "the unvowelled verse also reads لكنَّ اللهَ",
+    # as ابن مالك parses إلا أبو قتادة لم يحرم (شواهد التوضيح, p. 94)
+    ("15:31", "إبليس"): "the unvowelled verse also reads إبليسُ as مبتدأ, with إلا meaning لكن",
     ("16:4", "الإنسان"): "the unvowelled verse also reads خُلِقَ الإنسانُ",
     ("33:62", "سنة"): "the unvowelled verse also reads سنةُ اللهِ as مبتدأ",
+    ("62:1", "القدوس"): "the unvowelled verse also reads القدوسُ (رفع على المدح)",  # الكشاف 4/529
 }
 
 EXPECT = {  # mark each case shows on each inflection class

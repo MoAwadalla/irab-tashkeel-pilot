@@ -6,3 +6,5 @@ runs/_*
 data/quran-morphology.txt
 data/qiraat_pages/
 .env
+runs/probes/.local.lock
+runs/probes/followup/mlx.log

@@ -1,0 +1,689 @@
+{
+ "independent": {
+  "n_targets": 143,
+  "n_haraka_targets": 123,
+  "case_ending_acc": [
+   119,
+   123
+  ],
+  "case_ending_acc_nonfinal": [
+   105,
+   109
+  ],
+  "case_ending_acc_final": [
+   14,
+   14
+  ],
+  "final_pausal_or_bare": [
+   0,
+   14
+  ],
+  "tanwin_wrong_given_vowel_right": [
+   3,
+   119
+  ],
+  "irab_role_ok": [
+   90,
+   143
+  ],
+  "irab_case_ok": [
+   114,
+   143
+  ],
+  "irab_sign_ok": [
+   106,
+   143
+  ],
+  "irab_irab_ok": [
+   103,
+   143
+  ],
+  "irab_coherent": [
+   137,
+   143
+  ],
+  "irab_role_case_coherent": [
+   140,
+   143
+  ],
+  "irab_echo_ok": [
+   140,
+   143
+  ],
+  "sign_level_counts": {
+   "consistent": 93,
+   "contradiction": 25,
+   "sign_not_a_vowel": 5
+  },
+  "sign_level_consistency": [
+   93,
+   118
+  ],
+  "sign_level_consistency_all": [
+   93,
+   123
+  ],
+  "case_level_counts": {
+   "consistent": 97,
+   "contradiction": 21,
+   "case_impossible": 5
+  },
+  "case_level_consistency": [
+   97,
+   118
+  ],
+  "case_level_consistency_all": [
+   97,
+   123
+  ],
+  "two_by_two": {
+   "harakat_right / irab_right": 88,
+   "harakat_wrong / irab_wrong": 4,
+   "harakat_right / irab_wrong": 31
+  },
+  "when_they_disagree": {
+   "harakat right, irab wrong": 24,
+   "both wrong": 2
+  },
+  "visible_sign_named_correctly": [
+   15,
+   20
+  ],
+  "by_construction": {
+   "basic": {
+    "n": 23,
+    "contradiction": 5,
+    "mark_wrong": 1,
+    "irab_wrong": 7
+   },
+   "naat": {
+    "n": 12,
+    "contradiction": 0,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "idafa": {
+    "n": 11,
+    "contradiction": 4,
+    "mark_wrong": 0,
+    "irab_wrong": 4
+   },
+   "verb_mood": {
+    "n": 11,
+    "contradiction": 4,
+    "mark_wrong": 0,
+    "irab_wrong": 6
+   },
+   "jarr": {
+    "n": 10,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "kana": {
+    "n": 9,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "diptote": {
+    "n": 7,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "badal": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "word_order": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_in_idafa": {
+    "n": 5,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 3
+   },
+   "fronted_khabar": {
+    "n": 4,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "inna": {
+    "n": 3,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_with_al": {
+    "n": 3,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "maf_mutlaq": {
+    "n": 3,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "zarf": {
+    "n": 2,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 1
+   },
+   "atf": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "sound_fem_pl": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "hal": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "tamyiz": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "passive": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "maf_liajlih": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   }
+  },
+  "sentence_stats": {
+   "sentences": 38,
+   "tashkeel_sentences": 38,
+   "words": 416,
+   "words_changed": 2,
+   "words_added": 2
+  }
+ },
+ "explain_first": {
+  "n_targets": 143,
+  "n_haraka_targets": 123,
+  "case_ending_acc": [
+   116,
+   123
+  ],
+  "case_ending_acc_nonfinal": [
+   103,
+   109
+  ],
+  "case_ending_acc_final": [
+   13,
+   14
+  ],
+  "final_pausal_or_bare": [
+   0,
+   14
+  ],
+  "tanwin_wrong_given_vowel_right": [
+   1,
+   116
+  ],
+  "irab_role_ok": [
+   90,
+   143
+  ],
+  "irab_case_ok": [
+   114,
+   143
+  ],
+  "irab_sign_ok": [
+   106,
+   143
+  ],
+  "irab_irab_ok": [
+   103,
+   143
+  ],
+  "irab_coherent": [
+   137,
+   143
+  ],
+  "irab_role_case_coherent": [
+   140,
+   143
+  ],
+  "irab_echo_ok": [
+   140,
+   143
+  ],
+  "sign_level_counts": {
+   "consistent": 92,
+   "contradiction": 26,
+   "sign_not_a_vowel": 5
+  },
+  "sign_level_consistency": [
+   92,
+   118
+  ],
+  "sign_level_consistency_all": [
+   92,
+   123
+  ],
+  "case_level_counts": {
+   "consistent": 96,
+   "contradiction": 22,
+   "case_impossible": 5
+  },
+  "case_level_consistency": [
+   96,
+   118
+  ],
+  "case_level_consistency_all": [
+   96,
+   123
+  ],
+  "two_by_two": {
+   "harakat_right / irab_right": 86,
+   "harakat_wrong / irab_wrong": 5,
+   "harakat_right / irab_wrong": 30,
+   "harakat_wrong / irab_right": 2
+  },
+  "when_they_disagree": {
+   "harakat right, irab wrong": 23,
+   "irab right, harakat wrong": 2,
+   "both wrong": 2
+  },
+  "visible_sign_named_correctly": [
+   15,
+   20
+  ],
+  "by_construction": {
+   "basic": {
+    "n": 23,
+    "contradiction": 5,
+    "mark_wrong": 1,
+    "irab_wrong": 7
+   },
+   "naat": {
+    "n": 12,
+    "contradiction": 0,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "idafa": {
+    "n": 11,
+    "contradiction": 5,
+    "mark_wrong": 1,
+    "irab_wrong": 4
+   },
+   "verb_mood": {
+    "n": 11,
+    "contradiction": 4,
+    "mark_wrong": 2,
+    "irab_wrong": 6
+   },
+   "jarr": {
+    "n": 10,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "kana": {
+    "n": 9,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "diptote": {
+    "n": 7,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "badal": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "word_order": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_in_idafa": {
+    "n": 5,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 3
+   },
+   "fronted_khabar": {
+    "n": 4,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "inna": {
+    "n": 3,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_with_al": {
+    "n": 3,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "maf_mutlaq": {
+    "n": 3,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "zarf": {
+    "n": 2,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 1
+   },
+   "atf": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "sound_fem_pl": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "hal": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "tamyiz": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "passive": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "maf_liajlih": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   }
+  },
+  "sentence_stats": {
+   "sentences": 38,
+   "tashkeel_sentences": 38,
+   "words": 416,
+   "words_changed": 3,
+   "words_added": 3
+  }
+ },
+ "independent_same_subset": {
+  "n_targets": 143,
+  "n_haraka_targets": 123,
+  "case_ending_acc": [
+   119,
+   123
+  ],
+  "case_ending_acc_nonfinal": [
+   105,
+   109
+  ],
+  "case_ending_acc_final": [
+   14,
+   14
+  ],
+  "final_pausal_or_bare": [
+   0,
+   14
+  ],
+  "tanwin_wrong_given_vowel_right": [
+   3,
+   119
+  ],
+  "irab_role_ok": [
+   90,
+   143
+  ],
+  "irab_case_ok": [
+   114,
+   143
+  ],
+  "irab_sign_ok": [
+   106,
+   143
+  ],
+  "irab_irab_ok": [
+   103,
+   143
+  ],
+  "irab_coherent": [
+   137,
+   143
+  ],
+  "irab_role_case_coherent": [
+   140,
+   143
+  ],
+  "irab_echo_ok": [
+   140,
+   143
+  ],
+  "sign_level_counts": {
+   "consistent": 93,
+   "contradiction": 25,
+   "sign_not_a_vowel": 5
+  },
+  "sign_level_consistency": [
+   93,
+   118
+  ],
+  "sign_level_consistency_all": [
+   93,
+   123
+  ],
+  "case_level_counts": {
+   "consistent": 97,
+   "contradiction": 21,
+   "case_impossible": 5
+  },
+  "case_level_consistency": [
+   97,
+   118
+  ],
+  "case_level_consistency_all": [
+   97,
+   123
+  ],
+  "two_by_two": {
+   "harakat_right / irab_right": 88,
+   "harakat_wrong / irab_wrong": 4,
+   "harakat_right / irab_wrong": 31
+  },
+  "when_they_disagree": {
+   "harakat right, irab wrong": 24,
+   "both wrong": 2
+  },
+  "visible_sign_named_correctly": [
+   15,
+   20
+  ],
+  "by_construction": {
+   "basic": {
+    "n": 23,
+    "contradiction": 5,
+    "mark_wrong": 1,
+    "irab_wrong": 7
+   },
+   "naat": {
+    "n": 12,
+    "contradiction": 0,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "idafa": {
+    "n": 11,
+    "contradiction": 4,
+    "mark_wrong": 0,
+    "irab_wrong": 4
+   },
+   "verb_mood": {
+    "n": 11,
+    "contradiction": 4,
+    "mark_wrong": 0,
+    "irab_wrong": 6
+   },
+   "jarr": {
+    "n": 10,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "kana": {
+    "n": 9,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "diptote": {
+    "n": 7,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "badal": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "word_order": {
+    "n": 6,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_in_idafa": {
+    "n": 5,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 3
+   },
+   "fronted_khabar": {
+    "n": 4,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 2
+   },
+   "inna": {
+    "n": 3,
+    "contradiction": 2,
+    "mark_wrong": 0,
+    "irab_wrong": 2
+   },
+   "diptote_with_al": {
+    "n": 3,
+    "contradiction": 1,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "maf_mutlaq": {
+    "n": 3,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "zarf": {
+    "n": 2,
+    "contradiction": 1,
+    "mark_wrong": 1,
+    "irab_wrong": 1
+   },
+   "atf": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "sound_fem_pl": {
+    "n": 2,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 1
+   },
+   "hal": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "tamyiz": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "passive": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   },
+   "maf_liajlih": {
+    "n": 1,
+    "contradiction": 0,
+    "mark_wrong": 0,
+    "irab_wrong": 0
+   }
+  },
+  "sentence_stats": {
+   "sentences": 38,
+   "tashkeel_sentences": 38,
+   "words": 416,
+   "words_changed": 2,
+   "words_added": 2
+  }
+ },
+ "explain_follow": {
+  "targets": 123,
+  "mark_changed_vs_cold": 3,
+  "irab_wrong": 35,
+  "irab_wrong_and_tashkeel_followed_it": 10,
+  "irab_wrong_and_tashkeel_still_correct": 30
+ }
+}

@@ -336,3 +336,49 @@
 2026-12-15 22:50:55	qwen3.8-27b	-	unload				
 2026-12-15 22:50:55	qwen3.8-27b	-	delete				lmstudio-community/Qwen3.8-27B-MLX-8bit (all its runs are done)
 2026-12-15 22:50:55	-	-	queue				finished
+2026-12-16 22:39:25	-	-	queue				6 models
+2026-12-16 22:39:27	jais-3-7b	-	download				IFM/Jais-3-7B-MLX-8bit, 9.6 GB: downloading
+2026-12-16 22:42:57	jais-3-7b	-	download	212			done: IFM/Jais-3-7B-MLX-8bit
+2026-12-16 22:42:59	jais-3-7b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-16 22:50:54	jais-3-7b	pilot.on	preflight				ok: thinking on works with reasoning effort high (2 of 3 answered, 1 ran out of room)
+2026-12-16 22:50:54	jais-3-7b	pilot.on	start		0		
+2026-12-17 03:30:43	jais-3-7b	pilot.on	done	16789	105	0	15 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 03:30:43	jais-3-7b	classical.on	start		0		
+2026-12-17 09:36:09	jais-3-7b	classical.on	done	21926	86	0	28 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 09:36:09	jais-3-7b	-	unload				server stopped
+2026-12-17 09:36:09	jais-3-7b	-	delete				IFM/Jais-3-7B-MLX-8bit (all its runs are done)
+2026-12-17 09:36:11	jais-3-3.7b	-	download				IFM/Jais-3-3.7B-MLX-8bit, 5.4 GB: downloading
+2026-12-17 09:38:11	jais-3-3.7b	-	download	121			done: IFM/Jais-3-3.7B-MLX-8bit
+2026-12-17 09:38:13	jais-3-3.7b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-17 09:44:50	jais-3-3.7b	pilot.on	preflight				ok: thinking on works with reasoning effort high (2 of 3 answered, 1 ran out of room)
+2026-12-17 09:44:50	jais-3-3.7b	pilot.on	start		0		
+2026-12-17 13:58:49	jais-3-3.7b	pilot.on	done	15239	63	0	57 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 13:58:49	jais-3-3.7b	classical.on	start		0		
+2026-12-17 19:00:50	jais-3-3.7b	classical.on	done	18120	20	0	94 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 19:00:50	jais-3-3.7b	-	unload				server stopped
+2026-12-17 19:00:50	jais-3-3.7b	-	delete				IFM/Jais-3-3.7B-MLX-8bit (all its runs are done)
+2026-12-17 19:00:51	jais-3-0.9b	-	download				IFM/Jais-3-0.9B-MLX-8bit, 1.2 GB: downloading
+2026-12-17 19:01:22	jais-3-0.9b	-	download	31			done: IFM/Jais-3-0.9B-MLX-8bit
+2026-12-17 19:01:24	jais-3-0.9b	-	load	2			mlx_lm.server, reasoning effort high
+2026-12-17 19:03:50	jais-3-0.9b	pilot.on	preflight				ok: thinking on works with reasoning effort high (1 of 3 answered, 2 ran out of room)
+2026-12-17 19:03:50	jais-3-0.9b	pilot.on	start		0		
+2026-12-17 20:50:31	jais-3-0.9b	pilot.on	done	6401	33	0	87 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 20:50:31	jais-3-0.9b	classical.on	start		0		
+2026-12-17 22:31:43	jais-3-0.9b	classical.on	done	6072	19	0	95 calls ran out of room or gave no answer while thinking: not scored
+2026-12-17 22:31:43	jais-3-0.9b	-	unload				server stopped
+2026-12-17 22:31:43	jais-3-0.9b	-	delete				IFM/Jais-3-0.9B-MLX-8bit (all its runs are done)
+2026-12-17 22:31:44	qwen3.5-4b	-	download				lmstudio-community/Qwen3.5-4B-MLX-8bit, 5.2 GB: downloading
+2026-12-17 22:33:14	qwen3.5-4b	-	download	91			done: lmstudio-community/Qwen3.5-4B-MLX-8bit
+2026-12-17 22:33:18	qwen3.5-4b	-	load	4			plain prompt, thinking off
+2026-12-17 22:33:18	qwen3.5-4b	pilot.off-plain	start		0		
+2026-12-17 22:33:27	qwen3.5-4b	pilot.off-plain	guard	9	4	0	reasoning with thinking off; needs a settings fix
+2026-12-17 22:33:28	qwen3.5-4b	-	unload				
+2026-12-17 22:33:31	qwen3.5-4b	-	load	3			context 65536
+2026-12-17 22:33:35	qwen3.5-4b	pilot.on	preflight				reasoning effort high: answered, but with no reasoning
+2026-12-17 22:33:39	qwen3.5-4b	pilot.on	preflight				reasoning effort medium: answered, but with no reasoning
+2026-12-17 22:33:39	qwen3.5-4b	pilot.on	preflight				reasoning effort on: failed: <HTTPError 400: 'Bad Request'>
+2026-12-17 22:33:42	qwen3.5-4b	pilot.on	preflight				reasoning effort xhigh: answered, but with no reasoning
+2026-12-17 22:40:30	qwen3.5-4b	pilot.on	preflight				ok: thinking on works with reasoning effort high, plain prompt (no JSON schema) (1 of 3 answered, 2 ran out of room)
+2026-12-17 22:40:30	qwen3.5-4b	pilot.on	start		0		
+2026-12-17 22:51:17	-	-	stopped				queue interrupted
+2026-12-17 22:51:17	qwen3.5-4b	-	unload				

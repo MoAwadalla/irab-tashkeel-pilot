@@ -1,0 +1,10 @@
+mode,probe,outcome,n
+off,freetext,max_tokens,1
+off,freetext,no_irab,19
+off,freetext,ok,58
+off,wrong_irab,no_tashkeel,8
+off,wrong_irab,ok,220
+on,freetext,max_tokens,18
+on,freetext,ok,60
+on,wrong_irab,max_tokens,132
+on,wrong_irab,ok,96

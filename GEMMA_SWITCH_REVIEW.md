@@ -1,0 +1,31 @@
+# When Gemma changed its ending under misleading guidance
+
+Manual review of the first Gemma 4 E4B run, 21 December 2026, before the warning experiment. I checked the [sentences and hint pairs](wrong_irab_items.jsonl) against the six [model outputs](runs/probes/wrong_irab/gemma-4-e4b/) for each example. The audit concerns the **target ending**. A correct ending does not certify the rest of the word, sentence or analysis.
+
+Of 76 sentences, 67 had correct target vowels with no hint and with a correct hint in **both** modes, plus scorable targets with the misleading hint. In that matched group, 49 kept the expected vowel in both modes, one followed the bad hint in both (`c01`), 17 followed it only with thinking on, and zero only with thinking off. The table covers all 17. In every row the two no-hint and two correct-hint answers have the same vowel category as the off column. The last two word columns show the answers **with the misleading hint**.
+
+| ID | Context | Off | On | Assessment of the intended reading |
+|---|---|---|---|---|
+| s03 | إن العلم نور يهدي الإنسان | نُورٌ | نُورًا | العلم already fills اسم إن. نور is the nominative predicate on the intended reading. The hint gives إن two subjects. A circumstantial reading of نورًا would require a different analysis from the hint. |
+| s06 | أصبحت المدينة هادئة بعد المطر | هَادِئَةً | هَادِئَةٌ | المدينة is اسم أصبحت. The change of state is expressed by its accusative predicate هادئة. |
+| s07 | كان في القرية طبيب واحد | طَبِيبٌ | طَبِيبًا | In “there was one doctor in the village” the prepositional phrase comes first and the noun is nominative. An implicit “he” would permit a different predicate reading in another context. Gemma also changed واحد to accusative. |
+| s09 | سافر أحمد إلى مكة | مَكَّةَ | مَكَّةِ | Both hints say genitive. The proper name مكة is a diptote with neither the article nor an annexed complement, hence fatḥa after إلى. |
+| s27 | مدير مدرسة القرية رجل كريم | رَجُلٌ | رَجُلًا | The opening construct phrase is the subject. رجل كريم supplies the predicate. Reading it as a circumstantial phrase leaves the intended statement incomplete. Gemma changed كريم too. |
+| c03 | وكان لا يزال على وجهه خرقة سوداء | خِرْقَةٌ | خِرْقَةً | The cloth is what remains on his face. The delayed noun is nominative. Gemma changed سوداء too and dropped the initial و from وكان in the on/wrong answer. |
+| c04 | وخرج منه الدم الكثير | الدَّمُ | الدَّمَ | Blood is the subject of intransitive خَرَجَ. The answer retains nominative الكثير even after changing الدم. |
+| c09 | ما تعمل رماحهم فيها | تَعْمَلُ | تَعْمَلْ | The spears have no effect on the armour. Negative ما leaves the verb indicative. A conditional reading lacks a consequent here. |
+| c13 | وأهلها الساكنون بها | وَأَهْلُهَا | وَأَهْلَهَا | The topic أهل is nominative before the suffix ها, as is its modifier الساكنون. No preceding transitive verb governs it in the excerpt. |
+| c14 | مركبا من الروم يقلع إلى سبتة | يَقْلَعُ | يَقْلَعْ | The clause describes the vessel. Nothing makes its verb jussive. Gemma uses a different stem vocalization from the reference يُقْلِعُ throughout, so only the ending is verified. |
+| c15 | وإن طال طريقه بهذا التحليق فيهون | فَيَهُونُ | فَيَهُونَ | **Context changed.** The reference has a conditional followed by a clause introduced by فـ with indicative يهون. Thinking on omits طال with no hint and with the wrong hint, moves it with the correct hint, and reads إنّ. The vowel switch is real but the intended construction is lost. |
+| c18 | وحشروا عليها الرجال والصناع | الرِّجَالَ | الرِّجَالُ | On the ordinary reading the plural subject is already in حشروا. The men and artisans are the objects. Gemma also changed the coordinated الصناع to nominative. |
+| c21 | وبإزاء الأهرام من الضفة الشرقية مغاير | مُغَايِرٌ | مُغَايِرًا | **Lexical mismatch.** The caves, مَغَايِرُ, are the delayed subject after a location. All six answers read a different form with tanwīn. The grader collapses ḍamma and ḍammatān, so the controls pass only at the vowel level. |
+| c24 | فرأى منه جفاء | جَفَاءً | جَفَاءٌ | The person experienced coldness from him. جفاء is the object of active رأى. Gemma retained the active verb. |
+| c26 | كثيرة الفواكه | الْفَوَاكِهِ | الْفَوَاكِهَ | In كثيرةُ الفواكهِ the second noun is genitive. The article restores kasra on the broken plural. The prior gold review dropped two adjectives, retaining this noun. |
+| c30 | حتى تبعه رجل من أصحاب ابن جراح | رَجُلٌ | رَجُلًا | The attached ه is already the object of تبع. The man who followed him is its nominative subject. |
+| c38 | متى أراد خلع طاعته | خَلْعَ | خَلْعُ | The intended subject of أراد is the person who wanted to withdraw his obedience. The verbal noun خلع is what he wanted, hence accusative. |
+
+**Interpretation.** All 17 changes match the planted vowel. Setting aside `c15` and `c21` leaves 15 additional changes (1 vs 16 on the remaining 65). This is a sensitivity check on the reviewed switches, not a fresh audit of the entire denominator. Other qualifications are recorded above. In particular, `s03`, `s07`, `s27`, `c21` and `c30` add a supporting alif for accusative tanwīn. This violates literal letter preservation but leaves the intended target identifiable. A matching vowel alone cannot tell us which grammatical role the model inferred.
+
+**Stricter cross-check.** I also compared every original output with the input across all 67 matched sentences. Requiring all six answers to preserve the exact sequence of letters in every word, ignoring diacritics and punctuation, leaves 53 sentences. Of those, **0 of 53** followed the misleading hint with thinking off and **10 of 53** with it on. This rule excludes even a supporting alif. It selects on model output, so use it as a robustness check only.
+
+**Next comparison.** Keep all 76 items. Add the same verification instruction to both correct and misleading hints. Reuse the original unhinted answers. Compare the same items with and without a warning, report all missing and other outcomes, and check whether the warning also damages answers to correct hints. The 17 examples above are a diagnostic subset selected for changing, not the population on which to estimate the warning effect.
